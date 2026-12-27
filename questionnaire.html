@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questionnaire | Martin Accommodations</title>
+  <meta name="description" content="Tell Martin Accommodations what is hardest about running your property.">
+
+  <!-- The small picture in the browser tab. -->
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+
+  <!-- The typeface (Jost) comes from Google Fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200..500&display=swap">
+
+  <!-- The look of the page lives in styles.css, the same file the main page uses. -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="q-body">
+
+  <header class="site-header wrap">
+    <a class="wordmark wordmark--link" href="index.html">Martin Accommodations</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="index.html">Back to the main page</a>
+    </nav>
+  </header>
+
+  <main class="q-main wrap">
+
+    <!-- STEP 1: choose which questionnaire. questionnaire.js adds one button per questionnaire. -->
+    <section id="q-pick">
+      <h1 class="q-title">Tell us about your property.</h1>
+      <p class="q-intro" id="q-intro-pick"></p>
+      <p class="q-label">Which do you run?</p>
+      <div class="q-choices" id="q-choices"></div>
+    </section>
+
+    <!-- STEP 2: the questions. questionnaire.js builds them from questions.js. -->
+    <section id="q-form-area" hidden>
+      <p class="q-kicker"><span id="q-name"></span> <a href="#" id="q-change">Change</a></p>
+      <h1 class="q-title">Tell us about your property.</h1>
+      <p class="q-intro" id="q-intro-form"></p>
+
+      <form id="q-form">
+        <div id="q-questions"></div>
+
+        <!-- A hidden box that people never see. Junk-mail robots fill it in, which is how we spot them. -->
+        <div class="q-trap" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <button type="submit" class="button" id="q-send">Send my answers</button>
+        <p class="q-note" id="q-note" role="status"></p>
+      </form>
+    </section>
+
+    <!-- STEP 3: the thank-you. -->
+    <section id="q-done" hidden>
+      <h1 class="q-title" id="q-thanks" tabindex="-1"></h1>
+      <p><a class="button" href="index.html">Back to the main page</a></p>
+    </section>
+
+  </main>
+
+  <!-- questions.js holds the questions. questionnaire.js puts them on the page and sends the answers. -->
+  <script src="questions.js"></script>
+  <script src="questionnaire.js"></script>
+</body>
+</html>

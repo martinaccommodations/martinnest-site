@@ -1,0 +1,272 @@
+// Martin Accommodations website: what the questionnaire page does.
+//
+// 1. Shows a button for each questionnaire in questions.js, plus "Both"
+// 2. Builds the questions on the page for the one that is picked
+// 3. Sends the answers to the Google Sheet
+//
+// To change a question, edit questions.js, not this file.
+
+
+// The web address that receives the answers and writes them into the Google Sheet.
+// While this is empty the page is in TEST MODE: nothing is sent anywhere.
+const SEND_TO = '';
+
+
+const pickArea = document.getElementById('q-pick');
+const formArea = document.getElementById('q-form-area');
+const doneArea = document.getElementById('q-done');
+const form = document.getElementById('q-form');
+const questionsBox = document.getElementById('q-questions');
+const note = document.getElementById('q-note');
+const sendButton = document.getElementById('q-send');
+
+let current = null;   // the questionnaire that is picked
+
+document.getElementById('q-intro-pick').textContent = INTRO;
+document.getElementById('q-intro-form').textContent = INTRO;
+document.getElementById('q-thanks').textContent = THANKS;
+
+
+// ---------- 0. "Both": for someone who owns both kinds of property ----------
+//
+// This is put together from the questionnaires in questions.js, so there is
+// nothing extra to keep up to date. It shows the first set of questions, then
+// the second set. Questions that are the same at the END of both sets (may we
+// contact you, name, email, phone) are asked only once, at the bottom.
+
+// The words come from BOTH_WORDS in questions.js.
+const WORDS = typeof BOTH_WORDS !== 'undefined' ? BOTH_WORDS : { button: 'Both', first: '', second: '', last: '' };
+
+function sameQuestion(a, b) {
+  return a.ask === b.ask && a.type === b.type &&
+    JSON.stringify(a.options || []) === JSON.stringify(b.options || []);
+}
+
+// Turns a plain questionnaire into the list the page builds from.
+// Each entry says which questionnaire(s) the answer belongs to.
+function entriesFor(questionnaire) {
+  return questionnaire.questions.map(function (question) {
+    return { question: question, forms: [questionnaire.id] };
+  });
+}
+
+function makeBoth() {
+  if (QUESTIONNAIRES.length !== 2) return null;
+  const first = QUESTIONNAIRES[0];
+  const second = QUESTIONNAIRES[1];
+
+  // How many questions at the end are the same in both
+  let shared = 0;
+  while (shared < first.questions.length && shared < second.questions.length &&
+         sameQuestion(first.questions[first.questions.length - 1 - shared],
+                      second.questions[second.questions.length - 1 - shared])) {
+    shared += 1;
+  }
+
+  const entries = [];
+  [first, second].forEach(function (questionnaire, place) {
+    const own = questionnaire.questions.slice(0, questionnaire.questions.length - shared);
+    own.forEach(function (question, number) {
+      entries.push({
+        question: question,
+        forms: [questionnaire.id],
+        heading: number === 0 ? (place === 0 ? WORDS.first : WORDS.second) : ''
+      });
+    });
+  });
+  first.questions.slice(first.questions.length - shared).forEach(function (question, number) {
+    entries.push({
+      question: question,
+      forms: [first.id, second.id],
+      heading: number === 0 ? WORDS.last : ''
+    });
+  });
+
+  return { id: 'both', name: WORDS.button, entries: entries };
+}
+
+const BOTH = makeBoth();
+const CHOICES = QUESTIONNAIRES.map(function (questionnaire) {
+  return { id: questionnaire.id, name: questionnaire.name, entries: entriesFor(questionnaire) };
+});
+if (BOTH) CHOICES.push(BOTH);
+
+
+// ---------- 1. The buttons that choose a questionnaire ----------
+
+CHOICES.forEach(function (questionnaire) {
+  const link = document.createElement('a');
+  link.className = 'q-choice';
+  link.href = '#' + questionnaire.id;
+  link.textContent = questionnaire.name;
+  document.getElementById('q-choices').appendChild(link);
+});
+
+document.getElementById('q-change').addEventListener('click', function (event) {
+  event.preventDefault();
+  location.hash = '';
+});
+
+// The end of the web address says which questionnaire to show,
+// for example questionnaire.html#hotel. That also means you can send
+// someone a link that opens straight on their questionnaire.
+function showFromAddress() {
+  const id = location.hash.replace('#', '');
+  const found = CHOICES.find(function (q) { return q.id === id; });
+
+  doneArea.hidden = true;
+  if (found) {
+    if (found !== current) buildForm(found);
+    pickArea.hidden = true;
+    formArea.hidden = false;
+  } else {
+    pickArea.hidden = false;
+    formArea.hidden = true;
+  }
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', showFromAddress);
+
+
+// ---------- 2. Building the questions ----------
+
+function buildForm(questionnaire) {
+  current = questionnaire;
+  document.getElementById('q-name').textContent = questionnaire.name;
+  questionsBox.textContent = '';
+  note.textContent = '';
+
+  questionnaire.entries.forEach(function (entry, number) {
+    const question = entry.question;
+    const name = 'q' + number;
+
+    // A heading that starts a new part of the "Both" questionnaire
+    if (entry.heading) {
+      const heading = document.createElement('h2');
+      heading.className = 'q-part';
+      heading.textContent = entry.heading;
+      questionsBox.appendChild(heading);
+    }
+
+    if (question.type === 'one' || question.type === 'many') {
+      // A list to pick from
+      const group = document.createElement('fieldset');
+      group.className = 'q-question';
+      const title = document.createElement('legend');
+      title.textContent = question.ask;
+      group.appendChild(title);
+
+      question.options.forEach(function (option) {
+        const label = document.createElement('label');
+        label.className = 'q-option';
+        const input = document.createElement('input');
+        input.type = question.type === 'one' ? 'radio' : 'checkbox';
+        input.name = name;
+        input.value = option;
+        if (question.type === 'one' && question.required) input.required = true;
+        const text = document.createElement('span');
+        text.textContent = option;
+        label.appendChild(input);
+        label.appendChild(text);
+        group.appendChild(label);
+      });
+
+      // "Pick up to three": once the limit is reached, the other boxes switch off.
+      if (question.type === 'many' && question.max) {
+        group.addEventListener('change', function () {
+          const boxes = group.querySelectorAll('input');
+          const picked = group.querySelectorAll('input:checked').length;
+          boxes.forEach(function (box) {
+            box.disabled = !box.checked && picked >= question.max;
+          });
+        });
+      }
+
+      questionsBox.appendChild(group);
+
+    } else {
+      // A box to type in
+      const wrap = document.createElement('div');
+      wrap.className = 'q-question';
+      const label = document.createElement('label');
+      label.textContent = question.ask;
+      label.htmlFor = name;
+
+      let input;
+      if (question.type === 'long') {
+        input = document.createElement('textarea');
+        input.rows = 4;
+      } else {
+        input = document.createElement('input');
+        input.type = question.type === 'email' ? 'email' : question.type === 'phone' ? 'tel' : 'text';
+      }
+      input.id = name;
+      input.name = name;
+      input.maxLength = 3000;
+      if (question.required) input.required = true;
+
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      questionsBox.appendChild(wrap);
+    }
+  });
+}
+
+
+// ---------- 3. Sending the answers ----------
+
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
+
+  const filled = new FormData(form);
+  // One set of answers for each questionnaire. For "Both" there are two sets,
+  // and the questions asked once (name, email...) go into each of them.
+  const sets = {};
+  current.entries.forEach(function (entry, number) {
+    entry.forms.forEach(function (formId) {
+      if (!sets[formId]) sets[formId] = {};
+      sets[formId][entry.question.ask] = filled.getAll('q' + number).join(', ');
+    });
+  });
+  const formIds = Object.keys(sets);
+
+  // The hidden box was filled in, so this is a robot. Say thanks and send nothing.
+  if (filled.get('website')) { showThanks(); return; }
+
+  if (!SEND_TO) {
+    note.textContent = 'Test mode: the form works, but the answers were not sent anywhere yet.';
+    console.log('Answers that would be sent:', sets);
+    return;
+  }
+
+  sendButton.disabled = true;
+  note.textContent = 'Sending...';
+
+  Promise.all(formIds.map(function (formId) {
+    return fetch(SEND_TO, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ form: formId, answers: sets[formId] })
+    });
+  })).then(function () {
+    showThanks();
+  }).catch(function () {
+    sendButton.disabled = false;
+    note.textContent = 'That did not go through. Please check your connection and try again.';
+  });
+});
+
+function showThanks() {
+  form.reset();
+  sendButton.disabled = false;
+  note.textContent = '';
+  pickArea.hidden = true;
+  formArea.hidden = true;
+  doneArea.hidden = false;
+  window.scrollTo(0, 0);
+  document.getElementById('q-thanks').focus();
+}
+
+showFromAddress();
