@@ -187,7 +187,9 @@ button:focus-visible {
   color: var(--soft);
 }
 
-.site-footer a { color: var(--soft); }
+.site-footer a { color: var(--soft); transition: color 0.15s; }
+.site-footer a:hover,
+.site-footer a:focus-visible { color: var(--purple); }   /* the email, number and Privacy turn purple under the pointer */
 
 /* ---------- The questionnaire page (questionnaire.html) ---------- */
 
