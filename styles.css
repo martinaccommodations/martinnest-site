@@ -312,3 +312,11 @@ button:focus-visible {
   border-top: 1px solid var(--line, #DCCFBB);
 }
 .q-part:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* ---------- The privacy page (privacy.html) ---------- */
+
+.policy h2 { font-size: 22px; font-weight: 400; color: var(--purple); margin-top: 14px; }
+.policy p  { max-width: 36em; margin-top: -10px; }
+.policy a  { color: var(--purple); }
+.q-privacy { font-size: 16px; }
+.q-privacy a { color: var(--soft); }
