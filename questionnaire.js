@@ -9,7 +9,7 @@
 
 // The web address that receives the answers and writes them into the Google Sheet.
 // While this is empty the page is in TEST MODE: nothing is sent anywhere.
-const SEND_TO = '';
+const SEND_TO = 'https://script.google.com/macros/s/AKfycbyhC-H_Q63O7kX0AKZmpTJ5eSHIjOlgjqW-UsmQNi0PHHEuEyDvh1k96UM23Q8E8v6dyg/exec';
 
 
 const pickArea = document.getElementById('q-pick');
