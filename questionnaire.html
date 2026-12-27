@@ -81,7 +81,7 @@
   </main>
 
   <footer class="site-footer wrap">
-    <span>© 2026 Martin Accommodations</span>
+    <span class="copyright">© <span class="year">2026</span> Martin Accommodations</span>
     <span>Austin, Texas</span>
     <a href="mailto:apollo@martinnest.com">apollo@martinnest.com</a>
     <a href="tel:+15122227001">512-222-7001</a>
@@ -91,5 +91,7 @@
   <!-- questions.js holds the questions. questionnaire.js puts them on the page and sends the answers. -->
   <script src="questions.js"></script>
   <script src="questionnaire.js"></script>
+<!-- Keeps the year in the bottom strip current without anyone editing it. -->
+<script>document.querySelectorAll(".year").forEach(function (el) { el.textContent = new Date().getFullYear(); });</script>
 </body>
 </html>

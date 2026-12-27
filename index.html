@@ -91,12 +91,14 @@
   </main>
 
   <footer class="site-footer wrap">
-    <span>© 2026 Martin Accommodations</span>
+    <span class="copyright">© <span class="year">2026</span> Martin Accommodations</span>
     <span>Austin, Texas</span>
     <a href="mailto:apollo@martinnest.com">apollo@martinnest.com</a>
     <a href="tel:+15122227001">512-222-7001</a>
     <a href="privacy">Privacy</a>
   </footer>
 
+<!-- Keeps the year in the bottom strip current without anyone editing it. -->
+<script>document.querySelectorAll(".year").forEach(function (el) { el.textContent = new Date().getFullYear(); });</script>
 </body>
 </html>
