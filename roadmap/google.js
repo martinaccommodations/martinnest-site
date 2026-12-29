@@ -333,7 +333,8 @@
       try { meta = await openCall("/files/" + id + "?fields=" + enc("id,name,properties")); } catch (e) { meta = null; }
     }
     var f = fileOf({ id: id, name: (meta && meta.name) || "", mimeType: MIME_APP, version: (meta && meta.version) || "", ownedByMe: false, shared: true,
-      properties: (meta && meta.properties) || (G.files[id] && G.files[id].open) || {}, owners: (meta && meta.owners) || [] });
+      properties: (meta && meta.properties) || (G.files[id] && G.files[id].open) || {},
+      owners: (meta && meta.properties && meta.properties.by) ? [{ displayName: meta.properties.by }] : ((meta && meta.owners) || []) });
     f.rows = trimRows(c.rows);
     f.addRows = [];                              // what other people have added is between them and the owner
     f.rms = roadmapIds(f.rows);
@@ -882,6 +883,8 @@
           } catch (e) {}
         }
         f = G.files[f.id] || f;
+        // The owner's own name, as they see it: Google gives people who are not signed in only a short account name.
+        if (G.user.name) marks.by = String(G.user.name).slice(0, 80);
         if (Object.keys(marks).length) {
           try { await call("PATCH", DRIVE + "/files/" + f.id + "?fields=id", { properties: marks }); Object.assign(f.open, marks); } catch (e) {}
         }
