@@ -537,7 +537,7 @@
       return new Promise(function (done) {
         var view = new google.picker.DocsView();
         if (fileId && typeof view.setFileIds === "function") view.setFileIds(fileId);
-        else if (typeof view.setMimeTypes === "function") view.setMimeTypes(G.mode === "mine" ? MIME_APP + "," + MIME_SHEET : MIME_APP);
+        else if (typeof view.setMimeTypes === "function") view.setMimeTypes(MIME_APP);   // Sheets are no longer offered: bringing one in was a one-time move for the owner
         var b = new google.picker.PickerBuilder().addView(view).setOAuthToken(G.token)
           .setCallback(function (data) {
             if (data.action === google.picker.Action.PICKED) done(data.docs && data.docs[0] ? data.docs[0].id : "");
