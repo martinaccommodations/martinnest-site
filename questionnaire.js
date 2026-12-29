@@ -29,7 +29,7 @@ const GUEST_ID = 'guest';
 const GUEST_WORDS = {
   invite: 'Not a property owner? We want to hear from you too.',
   title: 'Tell us about where you stay and where you live.',
-  intro: "We're working on solutions for the places people stay and live, and your experience there matters as much as an owner's. We aren't selling anything. Your answers go only to Martin Accommodations and are never sold or shared. About five minutes, and you can skip any question."
+  intro: "We're working on solutions for the places people stay and live, and your experience there matters as much as an owner's. We aren't selling anything. Your answers go only to Martin Accommodations and are never sold or shared. About ten minutes, and you can skip any question."
 };
 
 // Headings that break the guests' questions into parts. Each one sits above
