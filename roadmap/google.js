@@ -666,12 +666,26 @@
     invalidate: function () { return Promise.resolve(); }
   };
   // The look the page takes every minute for changes made somewhere else.
+  // A roadmap with a view-only link carries its owner's full name, for the people who look without signing in.
+  var named = {};
+  async function nameLinks() {
+    var name = G.user.name ? String(G.user.name).slice(0, 80) : "";
+    if (!name) return;
+    for (var i = 0; i < G.order.length; i++) {
+      var f = G.files[G.order[i]];
+      if (!f || !f.owned || !f.anyone || named[f.id] || (f.open && f.open.by === name)) continue;
+      named[f.id] = 1;
+      try { await call("PATCH", DRIVE + "/files/" + f.id + "?fields=id", { properties: { by: name } }); f.open.by = name; } catch (e) {}
+    }
+  }
+
   function look() {
     if (G.view) { if (!document.hidden && G.read) inTurn(function () { return viewRefresh().then(null, function () {}); }); return; }
     if (document.hidden || !haveToken() || !G.read) return;
     inTurn(async function () {
       try {
         await refresh();
+        await nameLinks();
         if (G.mode === "mine") watchers.forEach(function (h) { try { h({ type: "data", result: result(combined()) }); } catch (e) {} });
       } catch (e) {}
     });
