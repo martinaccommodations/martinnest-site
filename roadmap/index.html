@@ -118,15 +118,16 @@ body {
 .sharepop p { margin: 0 0 10px; opacity: .93; }
 .sharepop p.small { font-size: 12.5px; opacity: .8; }
 .sharepop .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.sharepop h3.viewhead { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.22); }
 .me { display: grid; gap: 5px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .16); font-size: 13px; font-weight: 700; }
 .me .field { font-weight: 400; }
 
-/* A line added by someone with a shared copy: purple with diagonal stripes, until the owner decides. */
+/* A line added by someone with a shared copy: green with diagonal stripes, until the owner decides. */
 .gitem { border-top: 1px solid var(--rule); }
 .gitem > .row {
   cursor: default;
   color: #fff;
-  background: repeating-linear-gradient(135deg, #7C59A2 0 9px, #5E3E7E 9px 18px);
+  background: repeating-linear-gradient(135deg, #2F7F47 0 9px, #1A612B 9px 18px);
 }
 .gpad { flex: none; width: 44px; }
 .gtxt { display: block; border-radius: 4px; overflow-wrap: anywhere; }
@@ -144,7 +145,7 @@ body {
   font-weight: 700;
   cursor: default;
 }
-.gact.keep { background: #fff; color: var(--purple); }
+.gact.keep { background: #fff; color: var(--gnote-ink); }
 .gact:hover { opacity: .85; }
 .gitem > ul.notes { padding-top: 9px; }
 /* Their notes: the owner's note colours, turned green. */
@@ -950,7 +951,7 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
       <ul>
         <li><b>Share:</b> the arrow-in-a-box in the top right corner shares the roadmap you have open, then lets you invite people. Your other roadmaps stay private.</li>
         <li><b>What they can do:</b> look at the roadmap and your progress, add lines, and add notes. Nothing else.</li>
-        <li><b>Their lines:</b> show in purple stripes. Press Keep to make one yours, or Delete to take it away. A striped line does not count until you keep it.</li>
+        <li><b>Their lines:</b> show in green stripes. Press Keep to make one yours, or Delete to take it away. A striped line does not count until you keep it.</li>
         <li><b>Their notes:</b> show in green. The × takes one away.</li>
         <li><b>Stop:</b> press the share button again, then Stop sharing.</li>
       </ul>
@@ -975,7 +976,7 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
         <h3>What you can do</h3>
         <ul>
           <li><b>Look:</b> see every line, what is done, and the score at the top.</li>
-          <li><b>Add a line:</b> press the + at the top right of a week, type, and press Enter. Your line shows in purple stripes until the owner keeps it or deletes it.</li>
+          <li><b>Add a line:</b> press the + at the top right of a week, type, and press Enter. Your line shows in green stripes until the owner keeps it or deletes it.</li>
           <li><b>Add a note:</b> click a line, then + Add a note. Your notes show in green.</li>
           <li data-home="google" hidden><b>Progress report:</b> the bar at the very bottom opens the owner’s Google Doc, with their notes and their progress as it happens. You can read it.</li>
         </ul>
@@ -2109,7 +2110,7 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
       else {
         var by = S.owners[current().id] || S.ownerName;
         t = (by ? "Shared by " + by : "Shared with you") +
-          (canAddNow() === false ? " · you can look" : " · you can add lines and notes");
+          (HOST && HOST.viewOnly ? " · view only" : canAddNow() === false ? " · you can look" : " · you can add lines and notes");
       }
       $("status").textContent = t;
       return;
@@ -2726,7 +2727,8 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
     slot.hidden = !rep;
     if (S.guest && HOST) {
       $("hint").hidden = !rm;                       // nothing to explain until a roadmap is open
-      $("hint").textContent = canAddNow() === false ? "You can look at this roadmap. You have not been set up to add to it."
+      $("hint").textContent = HOST.viewOnly ? "You are looking at this roadmap. Only its owner can change it."
+        : canAddNow() === false ? "You can look at this roadmap. You have not been set up to add to it."
         : "Press the + on a week to add a line. Click a line to add a note. What you add shows in stripes and in green.";
     }
   }
@@ -3938,7 +3940,36 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
     var fail = function () { toast("Copy this link: " + link); };
     try { navigator.clipboard.writeText(link).then(done, fail); } catch (e) { fail(); }
   }
+  // The view-only link: anyone who has it can look at this roadmap, with no sign-in. Google Drive only.
+  function viewLinkNow() {
+    var rm = current();
+    return rm && HOST && typeof HOST.viewLink === "function" ? HOST.viewLink(rm.id) : null;
+  }
+  function copyViewLink(url) {
+    var done = function () { toast("View-only link copied. Anyone you send it to can look, with no sign-in."); };
+    var fail = function () { toast("Copy this link: " + url); };
+    try { navigator.clipboard.writeText(url).then(done, fail); } catch (e) { fail(); }
+  }
+  function setViewLink(on) {
+    var rm = current();
+    if (S.guest || !rm || !HOST || typeof HOST.setViewLink !== "function" || ui.viewBusy) return;
+    ui.viewBusy = true;
+    drawShare();
+    Promise.resolve(HOST.setViewLink(rm.id, on)).then(function (st) {
+      ui.viewBusy = false;
+      if (on && st && st.on) copyViewLink(st.url);
+      else if (!on) toast("The view-only link is off. It no longer opens this roadmap.");
+      drawShare();
+    }, function () {
+      ui.viewBusy = false;
+      toast(on ? "The link could not be made just now. Try again." : "The link could not be turned off just now. Try again.");
+      drawShare();
+    });
+  }
   function onShareClick(what) {
+    if (what === "viewon") { setViewLink(true); return; }
+    if (what === "viewoff") { setViewLink(false); return; }
+    if (what === "viewcopy") { var vl = viewLinkNow(); if (vl && vl.on) copyViewLink(vl.url); return; }
     if (what === "go") shareThis();
     else if (what === "invite") { invite(); drawShare(); }
     else if (what === "stop") stopSharing();
@@ -3953,9 +3984,11 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
   function drawShare() {
     var b = $("shareBtn"), pop = $("sharePop"), rm = current();
     var on = !!(rm && S.shared[rm.id]);
+    var lit = on;
+    if (on && HOST && typeof HOST.people === "function" && !HOST.people(rm.id)) on = false;   // only the view-only link is on: nobody was added by name
     b.hidden = S.guest || !S.booted || !S.mcp;
-    b.classList.toggle("on", on);
-    b.title = on ? "This roadmap is shared" : "Share this roadmap";
+    b.classList.toggle("on", lit);
+    b.title = lit ? "This roadmap is shared" : "Share this roadmap";
     b.setAttribute("aria-label", b.title);
     if (b.hidden) ui.sharePop = false;
     b.setAttribute("aria-expanded", ui.sharePop ? "true" : "false");
@@ -3997,6 +4030,17 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
     }
     if (HOST && rm) say("p", "small", "If Google’s window does not open, press Open in Google Drive and use Share there.");
     if (acts.firstChild) pop.appendChild(acts);
+    var vl = S.db && rm ? viewLinkNow() : null;
+    if (vl) {                                   // a second way to share: a link to look, with no sign-in
+      acts = el("div", "acts");
+      say("h3", "viewhead", "View-only link");
+      say("p", "", vl.on ? "The link is on. Anyone who has it can look at this roadmap and its progress report, with no sign-in. They cannot change anything."
+        : "Make a link that lets anyone who has it look at this roadmap and its progress report, with no sign-in. They cannot change anything.");
+      if (ui.viewBusy) say("p", "small", "One moment…");
+      else if (vl.on) { add("solid", "Copy the view-only link", "viewcopy"); add("", "Turn the link off", "viewoff"); }
+      else add("solid", "Make a view-only link", "viewon");
+      pop.appendChild(acts);
+    }
   }
 
   // Keep: the striped line becomes one of the owner's own lines, in the Sheet.
@@ -4088,6 +4132,15 @@ body.dragging-on, body.dragging-on * { cursor: default !important; user-select: 
     document.documentElement.classList.add("guest");
     $("howOwner").hidden = true;
     $("howGuest").hidden = false;
+    if (HOST && HOST.viewOnly) {                // a view-only link: nothing here can be added to
+      $("howGuest").textContent = "";
+      [["h3", "The idea"],
+        ["p", "This roadmap belongs to someone else. A roadmap is a time frame with an objective, with line items to complete each week. The current week is highlighted."],
+        ["h3", "What you can do"],
+        ["p", "Look: see every line, what is done, and the score at the top. The Progress report bar at the very bottom opens the owner’s Google Doc, with their notes and their progress as it happens."],
+        ["h3", "What you cannot do"],
+        ["p", "You cannot tick, add, change, move or delete anything. If the owner has also added you by name, Sign in with Google to add to it lets you add lines and notes."]].forEach(function (x) { $("howGuest").appendChild(el(x[0], "", x[1])); });
+    }
     $("hint").textContent = "Press the + on a week to add a line. Click a line to add a note. What you add shows in stripes and in green.";
     readName();
     render(true);

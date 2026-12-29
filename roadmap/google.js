@@ -30,8 +30,8 @@
   var COLS = 13, MAX_ROWS = 20000, MAX_ADDS = 500;
   var FOLDER = "Roadmap Schedule";
   var LS = "roadmap-google.";
-  var FILE_FIELDS = "id,name,mimeType,version,createdTime,ownedByMe,shared,trashed,parents,appProperties," +
-    "capabilities(canEdit),owners(displayName,emailAddress)";
+  var FILE_FIELDS = "id,name,mimeType,version,createdTime,ownedByMe,shared,trashed,parents,appProperties,properties," +
+    "permissions(id,type,role),capabilities(canEdit),owners(displayName,emailAddress)";
 
   var G = {
     token: "", exp: 0,
@@ -48,7 +48,8 @@
     start: null,             // the page's own start, held until the person is signed in
     started: false,          // the page is running
     newParent: "",           // Drive's New menu was used inside this folder
-    openFirst: ""            // the file asked for in the address
+    openFirst: "",           // the file asked for in the address
+    view: ""                 // a view-only link was opened: this file is shown to look at, with nobody signed in
   };
   var listeners = { shared: [], adds: [], docs: {} };
   var reportListeners = [];
@@ -192,6 +193,10 @@
     f.shared = !!meta.shared;
     f.canEdit = !!(meta.capabilities && meta.capabilities.canEdit);
     f.props = meta.appProperties || {};
+    f.open = meta.properties || {};              // what anyone who can read the file may know: where its progress report is
+    if (meta.permissions) f.anyone = (meta.permissions.filter(function (p) { return p.type === "anyone"; })[0] || {}).id || "";
+    else if (f.anyone == null) f.anyone = "";
+    if (meta.permissions) f.people = meta.permissions.filter(function (p) { return p.type !== "anyone" && p.role !== "owner"; }).length;
     f.made = f.props.made === "1";
     f.parents = meta.parents || f.parents || [];
     f.owner = meta.owners && meta.owners[0] ? (meta.owners[0].displayName || meta.owners[0].emailAddress || "") : "";
@@ -304,6 +309,39 @@
     G.rmFile = rmFile;
     G.read = true;
     if (G.mode === "mine") mine.forEach(function (id) { journal(G.files[id]); followSharing(G.files[id]); });
+    emit("shared");
+    emit("adds");
+    tellReport();
+  }
+
+  /* ---------- A view-only link: one roadmap, read with nobody signed in ---------- */
+
+  // Google answers the app's own key for a file that anyone with the link may read, and for nothing else.
+  async function openCall(path) {
+    var res;
+    try { res = await fetch(DRIVE + path + (path.indexOf("?") < 0 ? "?" : "&") + "key=" + enc(CFG.apiKey || ""), { cache: "no-store" }); }
+    catch (e) { throw { code: "server_unavailable", retryable: true }; }
+    if (res.status === 429 || res.status >= 500) throw { code: "rate_limited", retryable: true, status: res.status };
+    if (!res.ok) throw { code: "tool_error", status: res.status };
+    try { return await res.json(); } catch (e) { return null; }
+  }
+  async function viewRefresh() {
+    var id = G.view, c = unpack(await openCall("/files/" + id + "?alt=media")), meta = null;
+    if (!c) throw { code: "tool_error", status: 404 };
+    try { meta = await openCall("/files/" + id + "?fields=" + enc("id,name,version,properties,owners(displayName)")); } catch (e) { meta = null; }
+    if (!meta) {                                 // without the owner's name, if Google will not say it to someone not signed in
+      try { meta = await openCall("/files/" + id + "?fields=" + enc("id,name,properties")); } catch (e) { meta = null; }
+    }
+    var f = fileOf({ id: id, name: (meta && meta.name) || "", mimeType: MIME_APP, version: (meta && meta.version) || "", ownedByMe: false, shared: true,
+      properties: (meta && meta.properties) || (G.files[id] && G.files[id].open) || {}, owners: (meta && meta.owners) || [] });
+    f.rows = trimRows(c.rows);
+    f.addRows = [];                              // what other people have added is between them and the owner
+    f.rms = roadmapIds(f.rows);
+    f.skip = false;
+    G.order = f.rms.length ? [id] : [];
+    G.rmFile = {};
+    f.rms.forEach(function (rm) { G.rmFile[rm] = id; });
+    G.read = true;
     emit("shared");
     emit("adds");
     tellReport();
@@ -628,6 +666,7 @@
   };
   // The look the page takes every minute for changes made somewhere else.
   function look() {
+    if (G.view) { if (!document.hidden && G.read) inTurn(function () { return viewRefresh().then(null, function () {}); }); return; }
     if (document.hidden || !haveToken() || !G.read) return;
     inTurn(async function () {
       try {
@@ -778,6 +817,7 @@
       s.showSettingsDialog();
     });
   }
+  var invited = {};          // file id -> Google's Share window was opened for it here
   var uiNs = {
     share: function (o) {
       setTimeout(function () { try { o.change({ action: "share", label: "Invite people", disabled: false, open: false }); } catch (e) {} }, 0);
@@ -786,6 +826,7 @@
           var fid = G.rmFile[openRoadmap()];
           if (patch && patch.open && fid) {
             if (!haveToken()) { needSignIn(); return Promise.resolve(); }
+            invited[fid] = true;
             shareWindow(fid).then(null, function () { window.open(driveLink(fid), "_blank", "noopener"); });
             G.access[fid] = { at: 0, shared: null, until: Date.now() + 10 * 60000 };   // people are about to be added: the report follows
             [8000, 20000, 45000, 90000].forEach(function (ms) { setTimeout(look, ms); });
@@ -805,6 +846,9 @@
       var list = ((res && res.permissions) || []).filter(function (p) { return p.role !== "owner"; });
       for (var i = 0; i < list.length; i++) await call("DELETE", DRIVE + "/files/" + f.id + "/permissions/" + list[i].id);
       f.shared = false;
+      f.anyone = "";
+      f.people = 0;
+      invited[f.id] = false;
       G.wantShare[f.id] = false;
       emit("shared");
       for (var k = 0; k < f.rms.length; k++) {     // and off the progress report, for the people the app let in
@@ -815,10 +859,58 @@
     });
   }
 
+  /* ---------- The view-only link: anyone who has it can look, with no sign-in ---------- */
+
+  function viewUrl(fileId) { return (CFG.appUrl || (location.origin + location.pathname)) + "?view=" + fileId; }
+  function setViewLink(rm, on) {
+    return inTurn(async function () {
+      var f = G.files[G.rmFile[rm]];
+      if (!f || !f.owned) throw { code: "not_found" };
+      if (on) {
+        if (!f.anyone) {
+          var p = await call("POST", DRIVE + "/files/" + f.id + "/permissions?fields=id", { type: "anyone", role: "reader", allowFileDiscovery: false });
+          f.anyone = (p && p.id) || "anyoneWithLink";
+          f.shared = true;
+        }
+        var marks = {};
+        for (var i = 0; i < f.rms.length; i++) {     // the people looking open the progress report too
+          var doc = reportDoc(f.rms[i]);
+          try {
+            if (!doc) doc = await makeReport(G.files[f.id] || f, f.rms[i], "");
+            marks[reportKey(f.rms[i])] = doc;
+            await matchAccess(G.files[f.id] || f, doc);
+          } catch (e) {}
+        }
+        f = G.files[f.id] || f;
+        if (Object.keys(marks).length) {
+          try { await call("PATCH", DRIVE + "/files/" + f.id + "?fields=id", { properties: marks }); Object.assign(f.open, marks); } catch (e) {}
+        }
+      } else {
+        if (f.anyone) {
+          try { await call("DELETE", DRIVE + "/files/" + f.id + "/permissions/" + f.anyone); }
+          catch (e) { if (!e || e.status !== 404) throw e; }
+        }
+        f.anyone = "";
+        try { fileOf(await call("GET", DRIVE + "/files/" + f.id + "?fields=" + enc(FILE_FIELDS))); } catch (e) {}
+        f = G.files[f.id] || f;
+        for (var k = 0; k < f.rms.length; k++) {
+          var d = reportDoc(f.rms[k]);
+          if (d) { try { await matchAccess(f, d); } catch (e) {} }
+        }
+      }
+      G.access[f.id] = { at: Date.now(), shared: f.shared };
+      emit("shared");
+      return { on: !!f.anyone, url: viewUrl(f.id) };
+    });
+  }
+
   /* ---------- The progress report: a Google Doc beside the roadmap ---------- */
 
   function reportKey(rm) { return ("rep_" + rm).slice(0, 60); }
-  function reportDoc(rm) { var f = G.files[G.rmFile[rm]]; return f && f.props ? f.props[reportKey(rm)] || "" : ""; }
+  function reportDoc(rm) {
+    var f = G.files[G.rmFile[rm]];
+    return f ? (f.props && f.props[reportKey(rm)]) || (f.open && f.open[reportKey(rm)]) || "" : "";
+  }
   function docUrl(id) { return "https://docs.google.com/document/d/" + id + "/edit"; }
   function tellReport() { reportListeners.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); }
 
@@ -1011,7 +1103,8 @@
     if (G.standing[rm]) keep("standing." + meta.id, G.standing[rm]);
     var props = {};
     props[reportKey(rm)] = meta.id;
-    fileOf(await call("PATCH", DRIVE + "/files/" + f.id + "?fields=" + enc(FILE_FIELDS), { appProperties: props }));
+    fileOf(await call("PATCH", DRIVE + "/files/" + f.id + "?fields=" + enc(FILE_FIELDS),
+      f.anyone ? { appProperties: props, properties: props } : { appProperties: props }));
     journal(G.files[f.id]);
     tellReport();
     return meta.id;
@@ -1042,7 +1135,8 @@
       else if (p.type === "anyone") body = { type: "anyone", role: "reader", allowFileDiscovery: false };
       if (!body) continue;
       try {
-        await call("POST", DRIVE + "/files/" + doc + "/permissions?sendNotificationEmail=false&fields=id", body);
+        // Google's email is only for people added by name; it has no meaning (and no place) on a link.
+        await call("POST", DRIVE + "/files/" + doc + "/permissions?" + (body.emailAddress ? "sendNotificationEmail=false&" : "") + "fields=id", body);
         if (room-- > 0) { change["p_" + p.id] = "1"; changed = true; }
       } catch (e) { if (e && e.code !== "tool_error") throw e; }       // one person Google will not add: the rest still are
     }
@@ -1139,17 +1233,19 @@
     "#gBar .pair button[aria-pressed=true]{background:#fff;color:#56356B;font-weight:700}" +
     "#gBar .wide{padding:9px 10px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:default}";
 
-  var gate = null, gateErr = null, gateBtn = null, again = null, bar = null;
+  var gate = null, gateErr = null, gateBtn = null, gateWords = null, gateSmall = null, again = null, bar = null;
   function build() {
     var st = el("style"); st.textContent = CSS; document.head.appendChild(st);
     gate = el("div"); gate.id = "gGate";
     var card = el("div", "card");
     card.appendChild(el("h1", "", "Roadmap Schedule"));
-    card.appendChild(el("p", "", "Your roadmaps are saved in your own Google Drive."));
+    gateWords = el("p", "", "Your roadmaps are saved in your own Google Drive.");
+    card.appendChild(gateWords);
     gateBtn = el("button", "", "Continue with Google");
     gateBtn.type = "button";
     card.appendChild(gateBtn);
-    card.appendChild(el("p", "small", "This app can open only the files it makes, and the ones you pick for it. It cannot see anything else in your Drive."));
+    gateSmall = el("p", "small", "This app can open only the files it makes, and the ones you pick for it. It cannot see anything else in your Drive.");
+    card.appendChild(gateSmall);
     gateErr = el("p", "err", "");
     gateErr.hidden = true;
     card.appendChild(gateErr);
@@ -1255,6 +1351,8 @@
     if (st && st.action === "create") G.newParent = cell(st.folderId);
     if (st && st.action === "open") id = (st.ids && st.ids[0]) || (st.exportIds && st.exportIds[0]) || id;
     G.openFirst = /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : "";
+    var view = q.get("view") || "";
+    if (/^[A-Za-z0-9_-]{10,}$/.test(view)) { G.view = view; return st; }      // the address stays: a reload opens the same roadmap
     if (location.search) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     return st;
   }
@@ -1296,9 +1394,53 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) look(); });
   }
 
+  // A view-only link: the roadmap is read with the app's key and shown to look at. Nobody is signed in.
+  function drawViewBar() {
+    var side = $("side"), anchor = $("newBtn");
+    if (!side || !anchor || bar) return;
+    bar = el("div"); bar.id = "gBar";
+    var who = el("div", "who");
+    who.appendChild(el("span", "", "View only"));
+    bar.appendChild(who);
+    var inn = el("button", "wide", "Sign in with Google to add to it");
+    inn.type = "button";
+    inn.addEventListener("click", function () { location.href = location.pathname + "?id=" + G.view; });
+    bar.appendChild(inn);
+    var own = el("button", "wide", "Make my own roadmaps");
+    own.type = "button";
+    own.addEventListener("click", function () { location.href = location.pathname; });
+    bar.appendChild(own);
+    side.insertBefore(bar, anchor);
+  }
+  function beginView() {
+    G.mode = "shared";
+    gateBtn.hidden = true;
+    return inTurn(viewRefresh).then(function () {
+      gate.hidden = true;
+      var start = G.start;
+      G.start = null;
+      G.started = true;
+      if (start) start({});
+      drawViewBar();
+      setInterval(look, 30000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) look(); });
+    }, function (e) {
+      var gone = e && e.code === "tool_error";
+      gateWords.textContent = gone ? "This link is not open any more. Ask the person who sent it for a new one."
+        : "The roadmap could not be opened just now.";
+      gateSmall.hidden = true;
+      gateBtn.textContent = gone ? "Open the app" : "Try again";
+      gateBtn.hidden = false;
+      gateBtn.disabled = false;
+      gateBtn.onclick = function () { if (gone) location.href = location.pathname; else location.reload(); };
+      gate.hidden = false;
+    });
+  }
+
   function enter() {
     var state = fromAddress();
     build();
+    if (G.view) { beginView(); return; }
     takeToken();
     function go() {
       gateBtn.disabled = true;
@@ -1334,7 +1476,13 @@
 
   window.__roadmapHost = {
     name: "google",
+    viewOnly: false,         // set when a view-only link is what was opened
     stopSharing: stopSharing,
+    // The view-only link of a roadmap: { on, url }, and switching it on or off.
+    viewLink: function (rm) { var f = G.files[G.rmFile[rm]]; return f && f.owned ? { on: !!f.anyone, url: viewUrl(f.id) } : null; },
+    setViewLink: setViewLink,
+    // Whether people were added by name (Google's Share window), apart from the view-only link.
+    people: function (rm) { var f = G.files[G.rmFile[rm]]; return !!f && (f.people == null ? !!f.shared && !f.anyone : f.people > 0 || !!invited[f.id]); },
     // The person deleted this roadmap themselves: only then may its file go to Drive's trash.
     deleted: function (rm) { var gone = kept("deleted", {}); gone[rm] = true; keep("deleted", gone); },
     appLink: function (rm) { var fid = G.rmFile[rm]; return fid ? appLink(fid) : ""; },
@@ -1344,7 +1492,7 @@
   window.claude = {
     use: function (name) {
       var got = null;
-      if (name === "mcp") got = G.mode === "mine" ? mcp : null;
+      if (name === "mcp") got = G.mode === "mine" && !G.view ? mcp : null;
       else if (name === "user") got = user;
       else if (name === "db") got = db;
       else if (name === "ui") got = G.mode === "mine" ? uiNs : null;
@@ -1356,5 +1504,6 @@
       snapshot: function () {}
     }
   };
+  window.__roadmapHost.viewOnly = /[?&]view=[A-Za-z0-9_-]{10,}/.test(location.search);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enter); else enter();
 })();
