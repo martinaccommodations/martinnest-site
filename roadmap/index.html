@@ -1,0 +1,4297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#17121C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roadmap Schedule">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Roadmap Schedule</title>
+<style>
+:root {
+  --ground: #F3EFF6;
+  --purple: #56356B;
+  --lilac: #D9C7E8;
+  --deep: #38206F;       /* a darker, bluer purple than the rest */
+  --side: #2A1838;       /* the settings bar and the tabs */
+  --note: #EBD2C1;       /* light reddish tan behind each note */
+  --note-ink: #8C3B25;   /* the red-brown of the words */
+  --gnote: #ABE4B9;      /* notes from people with a shared copy: the same strength, in green */
+  --gnote-ink: #1A612B;
+  --miss: #D9906F;       /* missed lines, on the dark purple */
+  --lifted: #F6EFFB;
+  --lines: #2A1838;      /* the three lines in the top left corner */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ground: #17121C; --lines: #EDE4F4; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --ground: #17121C; --lines: #EDE4F4; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--ground);
+  font: 15px/1.45 Arial, Helvetica, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+.app {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px 54px 48px;
+}
+/* Three lines in the top left corner: they show and hide the settings bar. */
+.lines {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 10px;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lines);
+  cursor: default;
+}
+.lines i { display: block; height: 2.5px; border-radius: 2px; background: currentColor; }
+/* The top right corner, across from the three lines: small round-cornered icon buttons. */
+.corner { position: absolute; z-index: 5; top: 14px; right: 10px; display: flex; gap: 4px; }
+.topbtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lines);
+  cursor: default;
+}
+.topbtn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.topbtn:hover, .topbtn[aria-expanded="true"] { background: rgba(128, 128, 128, .22); }
+.topbtn.busy svg { animation: turn .9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.installbtn { width: 100%; justify-content: center; margin-top: 14px; }
+/* In the settings bar, under the list: another objective for the roadmap that is open. */
+.sidegoal { margin-top: 14px; }
+.goalmore { width: 100%; justify-content: center; }
+.topbtn.on::after {              /* a green dot: the roadmap that is open is shared */
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background: #2E9E56;
+}
+.sharepop {
+  position: absolute;
+  z-index: 60;
+  top: 58px;
+  right: 10px;
+  width: min(310px, calc(100vw - 20px));
+  padding: 15px 15px 14px;
+  border-radius: 18px;
+  background: var(--side);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(40, 20, 60, .35);
+  font-size: 14px;
+}
+.sharepop h3 { margin: 0 0 6px; font-size: 15.5px; }
+.sharepop p { margin: 0 0 10px; opacity: .93; }
+.sharepop p.small { font-size: 12.5px; opacity: .8; }
+.sharepop .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.me { display: grid; gap: 5px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .16); font-size: 13px; font-weight: 700; }
+.me .field { font-weight: 400; }
+
+/* A line added by someone with a shared copy: purple with diagonal stripes, until the owner decides. */
+.gitem { border-top: 1px solid var(--rule); }
+.gitem > .row {
+  cursor: default;
+  color: #fff;
+  background: repeating-linear-gradient(135deg, #7C59A2 0 9px, #5E3E7E 9px 18px);
+}
+.gpad { flex: none; width: 44px; }
+.gtxt { display: block; border-radius: 4px; overflow-wrap: anywhere; }
+.gitem .when { opacity: .9; }
+.gact {
+  flex: none;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: default;
+}
+.gact.keep { background: #fff; color: var(--purple); }
+.gact:hover { opacity: .85; }
+.gitem > ul.notes { padding-top: 9px; }
+/* Their notes: the owner's note colours, turned green. */
+.note.gnote { background: var(--gnote); color: var(--gnote-ink); }
+.gwords { flex: 1; min-width: 0; padding: 3px 0; overflow-wrap: anywhere; }
+.gwho { flex: none; padding: 3px 4px 3px 8px; font-size: 12px; opacity: .8; white-space: nowrap; }
+.gnote .ico { opacity: .65; }
+
+/* Someone looking at a shared copy: nothing to grab, tick or change. */
+html.guest .grip { visibility: hidden; }
+html.guest .row, html.guest .tick, html.guest .ring, html.guest .ntxt { cursor: default; }
+html.guest .gtxt, html.guest .txt { cursor: default; }
+html.guest .title { cursor: default; }
+html.guest .title:hover { background: transparent; }
+html.guest .addnote button.addbtn { background: var(--gnote); color: var(--gnote-ink); }
+html.guest #newBtn, html.guest #newForm, html.guest #refreshBtn, html.guest .links { display: none !important; }
+.lines:hover { background: rgba(128, 128, 128, .22); }
+.app.noside .side { display: none; }
+.main { flex: 1 1 620px; max-width: 620px; min-width: 0; }
+
+/* The settings bar on the left. */
+.side {
+  flex: none;
+  position: sticky;
+  top: 20px;
+  width: 250px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 16px 14px 18px;
+  border-radius: 22px;
+  background: var(--side);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(40, 20, 60, .25);
+}
+.side h2 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; font-size: 16px; }
+.side .closer { display: none; opacity: .8; }
+.how { margin-top: 16px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .16); font-size: 13px; }
+.how summary { padding: 6px 2px; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: default; }
+.how h3 { margin: 12px 0 5px; font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; opacity: .8; }
+.how ul { display: grid; gap: 6px; margin: 0; padding-left: 17px; }
+.how li, .how p { opacity: .93; }
+.how p { margin: 0 0 7px; }
+.how b { font-weight: 700; }
+.newbtn { width: 100%; justify-content: center; }
+.form { display: grid; gap: 9px; margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .09); }
+.form label { display: grid; gap: 4px; font-size: 12.5px; }
+.field {
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #2A1838;
+  font: inherit;
+  font-size: 14px;
+  color-scheme: light;
+}
+.form .say { margin: 0; min-height: 18px; font-size: 12.5px; opacity: .9; }
+.form .acts { display: flex; gap: 8px; }
+.seg { display: flex; gap: 4px; margin: 16px 0 8px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.seg button {
+  flex: 1;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  opacity: .8;
+  cursor: default;
+}
+.seg button[aria-selected="true"] { background: #fff; color: var(--purple); font-weight: 700; opacity: 1; }
+.rlist { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rlist button {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.rlist button:hover { background: rgba(255, 255, 255, .14); }
+.rlist button[aria-current="true"] { background: var(--purple); box-shadow: inset 0 0 0 2px var(--lilac); }
+.rname {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.rmeta { font-size: 12px; opacity: .82; }
+.mini { display: flex; height: 5px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .22); }
+.mini i, .bar i { display: block; height: 100%; }
+.mini .got, .bar .got { background: var(--lilac); }
+.mini .miss, .bar .miss { background: var(--miss); }
+.none { margin: 4px 2px; font-size: 13px; opacity: .78; }
+
+/* Tabs: the roadmaps running today. */
+.tabs { display: flex; gap: 6px; margin: 0 0 10px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none;
+  max-width: 230px;
+  min-height: 34px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--side);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: .86;
+  cursor: default;
+}
+.tab:hover { opacity: 1; }
+.tab[aria-selected="true"] { border-color: var(--lilac); background: var(--purple); font-weight: 700; opacity: 1; }
+
+/* The one box: rounded at the top and at the bottom. */
+.box {
+  background: var(--purple);
+  color: #fff;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(40, 20, 60, .25);
+}
+.top { padding: 18px 22px 14px; }
+.top h1 { display: flex; margin: 0; font-size: 19px; line-height: 1.25; }
+.title { padding: 1px 4px; margin: -1px -4px; border-radius: 5px; overflow-wrap: anywhere; cursor: default; }
+.title:hover { background: rgba(255, 255, 255, .13); }
+.span { margin: 3px 0 0; font-size: 13px; opacity: .9; }
+.toprow { display: flex; align-items: flex-start; gap: 16px; }
+.topwords { flex: 1; min-width: 0; }
+.score { flex: none; margin: 0; text-align: right; cursor: default; }
+.score span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; opacity: .85; }
+.score b { display: block; margin-top: 2px; font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; }
+.prog { margin-top: 12px; }
+.bar { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .2); }
+.track { display: flex; align-items: center; gap: 12px; }
+.track .bar { flex: 1; min-width: 40px; }
+.num { flex: none; margin: 0; font-size: 12px; line-height: 1.3; }
+.num b { display: block; font-size: 26px; line-height: 1.05; }
+.num.right { text-align: right; }
+.progtext { margin: 10px 0 0; font-size: 13px; opacity: .85; }
+.status { margin: 8px 0 0; font-size: 13px; opacity: .85; min-height: 19px; }
+.banner {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 14px;
+}
+.banner p { margin: 0 0 8px; overflow-wrap: anywhere; }
+
+/* One chunk per week. */
+.week {
+  --rule: rgba(255, 255, 255, .18);
+  --tick-ink: var(--purple);
+  border-top: 3px solid #fff;
+}
+.week.now {
+  --rule: rgba(86, 53, 107, .25);
+  --tick-ink: var(--lilac);
+  background: var(--lilac);
+  color: var(--purple);
+}
+.week h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 6px;
+  padding: 11px 22px 10px;
+  background: #47295A;               /* the dates sit on a band a shade off the box */
+  font-size: 15px;
+  line-height: 1.3;
+}
+.week.now h2 { background: #CBB5DD; }
+/* The plus sign at the top right of a week, opposite its dates: it adds a line there. */
+.addw {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px -13px -5px auto;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: default;
+}
+.addw:hover { background: rgba(128, 128, 128, .25); }
+.pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+.empty { margin: 0; padding: 18px 22px 22px; border-top: 3px solid #fff; opacity: .9; }
+
+ul.items, ul.notes { list-style: none; margin: 0; padding: 0; }
+ul.items:empty { min-height: 12px; }
+.item { border-top: 1px solid var(--rule); }
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 10px 9px 10px;
+  cursor: default;
+}
+.grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 24px;
+  opacity: .5;
+  cursor: default;
+  touch-action: none;
+}
+.grip::before {
+  content: "";
+  width: 8px;
+  height: 14px;
+  background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.5px);
+  background-size: 4px 5px;
+}
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: default;
+}
+.tick svg { width: 14px; height: 14px; visibility: hidden; fill: none; stroke: var(--tick-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tick[aria-checked="true"] { background: currentColor; }
+.tick[aria-checked="true"] svg { visibility: visible; }
+.body { flex: 1; min-width: 0; padding-top: 2px; }
+.txt { display: block; border-radius: 4px; overflow-wrap: anywhere; cursor: default; }
+.item.done > .row > .body > .txt { opacity: .62; }
+.when { display: block; margin-top: 2px; font-size: 12.5px; opacity: .8; }
+.when.stepped { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; opacity: 1; }
+.when.stepped .wtxt { opacity: .8; }
+/* Start, Continue, Finish and "Week 2 of 5": where a copy of a repeating line stands. Both in the same gold lettering. */
+.step {
+  color: #EBCB62;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.25;
+}
+.week.now .step { color: #94700A; }
+/* When a line was finished: lighter, in italics, on the right. */
+.stamp { flex: none; max-width: 44%; padding-top: 4px; font-size: 12.5px; font-style: italic; text-align: right; opacity: .68; }
+.stamp.miss { color: var(--miss); font-weight: 700; opacity: 1; }
+.week.now .stamp.miss { color: var(--note-ink); }
+.ico {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 19px;
+  line-height: 1;
+  opacity: 0;
+  cursor: default;
+}
+.row:hover .ico, .note:hover .ico, .ico:focus-visible { opacity: .75; }
+.ico.more, .ico.closer { opacity: .7; }
+.ico:hover, .ico.more[aria-expanded="true"] { opacity: 1; background: rgba(128, 128, 128, .25); }
+@media (hover: none) { .ico { opacity: .65; } }
+
+/* Circles to tick: they stand where the line's box would be, a third of its size,
+   three to a column, with another column for every three more. */
+.rings {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, 9px);
+  grid-auto-columns: 11px;
+  align-content: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 27px;
+  margin: -1px 0 -3px;
+}
+.rings.few2 { grid-template-rows: repeat(2, 9px); }
+.rings.few1 { grid-template-rows: 9px; }
+.ring {
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: default;
+}
+.ring i { display: block; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.ring[aria-checked="true"] i { background: currentColor; }
+.ring:focus-visible { outline-offset: 0; border-radius: 4px; }
+
+/* The three-dot menu of a line. */
+.plan {
+  display: grid;
+  gap: 10px;
+  margin: 2px 12px 11px 62px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #2A1838;
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(20, 8, 30, .28);
+  cursor: default;
+}
+.plan h3 { margin: 0; font-size: 13px; color: var(--purple); }
+.modes, .days { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #B9A6C8;
+  border-radius: 999px;
+  background: #fff;
+  color: #2A1838;
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+}
+.chip[aria-pressed="true"], .chip.solid { border-color: var(--purple); background: var(--purple); color: #fff; font-weight: 700; }
+.days .chip { min-width: 46px; padding: 0 8px; }
+.fields { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
+.fields label, .asks label { display: grid; gap: 3px; font-size: 12px; color: #5A4868; }
+.plan .field, .dialog .field { width: auto; border: 1px solid #B9A6C8; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .n { min-width: 22px; font-weight: 700; text-align: center; }
+.round {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #B9A6C8;
+  border-radius: 50%;
+  background: #fff;
+  color: #2A1838;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: default;
+}
+.round:disabled { opacity: .4; cursor: default; }
+.tip { margin: 0; font-size: 12.5px; color: #5A4868; }
+.tip.warn { color: var(--note-ink); font-weight: 700; }
+.ends { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid #E5DAEE; }
+.linkbtn { padding: 6px 2px; border: 0; background: transparent; color: var(--note-ink); font: inherit; font-size: 13px; cursor: default; }
+.linkbtn:hover { text-decoration: underline; }
+
+/* Notes: single lines, red-brown words on light reddish tan, under the line they belong to. */
+ul.notes { display: grid; gap: 5px; padding: 0 12px 11px 62px; }
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 5px 5px 11px;
+  border-radius: 7px;
+  background: var(--note);
+  color: var(--note-ink);
+  font-size: 14px;
+}
+.ntxt { flex: 1; min-width: 0; padding: 3px 0; border-radius: 4px; overflow-wrap: anywhere; cursor: default; }
+.addnote { display: flex; align-items: center; gap: 6px; }
+.addnote .shut {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 20px;
+  opacity: .75;
+}
+.addnote .shut:hover { opacity: 1; }
+.addnote button.addbtn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--note);
+  color: var(--note-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  opacity: .8;
+  cursor: default;
+}
+.addnote button.addbtn:hover { opacity: 1; }
+.addnote .edit { flex: 1; min-width: 0; }
+.addsub { display: flex; align-items: center; }
+.addsub .edit { flex: 1; min-width: 0; }
+.addsub button.subbtn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(127, 127, 127, .2);
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  opacity: .75;
+  cursor: default;
+}
+.addsub button.subbtn:hover { opacity: 1; }
+
+/* Sub-objectives: under their line like notes, in the line's own colours, each with a circle to tick. */
+.note.sub { align-items: center; padding: 1px 5px 1px 0; background: transparent; color: inherit; font-size: 14.5px; }
+.note.sub.done .ntxt { opacity: .62; }
+.note.sub .ico { color: inherit; opacity: .6; }
+.subdot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: default;
+}
+span.subdot { cursor: default; }
+.subdot i { display: block; width: 15px; height: 15px; border: 2px solid currentColor; border-radius: 50%; }
+.subdot[aria-checked="true"] i { background: currentColor; box-shadow: inset 0 0 0 2.5px var(--subgap, transparent); }
+.plan .check { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 13px; color: #3A2748; cursor: default; }
+.plan .check input { width: 16px; height: 16px; margin: 0; accent-color: #56356B; }
+
+/* The progress report: one bar at the very bottom of the box. A press opens its Google Doc. */
+.reportslot { border-top: 3px solid #fff; }
+.reportslot .reportbar {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 14px 22px 16px;
+  border: 0;
+  background: #47295A;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  cursor: default;
+}
+.reportslot .reportbar:hover, .reportslot .reportbar:focus-visible { background: #5E3A76; }
+.reportslot .reportbar:disabled { opacity: .7; }
+
+/* An objective: the last line of a roadmap, always in gold. It is ticked only when every other line is done. */
+.item.goal { border-top: 1px solid var(--rule); }
+.item.goal > .row {
+  --tick-ink: #E2BF55;
+  background: linear-gradient(180deg, #EFD277 0%, #D9B441 52%, #BD962B 100%);
+  color: #2A1838;
+  cursor: default;
+}
+.item.goal > .row .grip { visibility: hidden; }
+.item.goal > .row .txt { font-weight: 700; }
+.item.goal.done > .row > .body > .txt { opacity: 1; }
+.item.goal > .row .when, .item.goal > .row .stamp { opacity: .9; }
+.item.goal .tick.locked { border-style: dashed; opacity: .5; cursor: default; }
+.item.goal > .row .ico { color: #2A1838; }
+/* The gold bar under the last line: it asks for the objective, or adds another. */
+.goaladd { border-top: 1px solid var(--rule); }
+.goalbtn {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px 9px 62px;
+  border: 0;
+  background: linear-gradient(180deg, #EFD277 0%, #D9B441 52%, #BD962B 100%);
+  color: #2A1838;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: default;
+}
+.goaladd.extra .goalbtn { min-height: 30px; padding-top: 5px; padding-bottom: 5px; font-size: 12.5px; font-weight: 600; opacity: .82; }
+.goalbtn:hover, .goaladd.extra .goalbtn:hover { opacity: 1; filter: brightness(1.06); }
+.morebtn {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  opacity: .85;
+  cursor: default;
+}
+.morebtn:hover { opacity: 1; }
+#newGoals { display: grid; gap: 9px; }
+
+.adder { border-top: 1px solid var(--rule); }
+.addrow { padding: 7px 12px 7px 62px; }
+.addrow .edit { width: 100%; }
+
+.edit {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #2A1838;
+  font: inherit;
+}
+.top .edit { font-size: 16px; font-weight: 400; }
+
+/* Dragging a line. */
+.ph { margin: 3px 10px; border: 2px dashed currentColor; border-radius: 10px; opacity: .6; }
+.item.dragging {
+  --rule: transparent;
+  --tick-ink: var(--lifted);
+  border-top-color: transparent;
+  border-radius: 12px;
+  background: var(--lifted);
+  color: var(--purple);
+  box-shadow: 0 14px 34px rgba(30, 10, 50, .38);
+  overflow: hidden;
+}
+body.dragging-on, body.dragging-on * { cursor: default !important; user-select: none; -webkit-user-select: none; }
+
+.foot { border-top: 3px solid #fff; padding: 12px 22px 20px; font-size: 13px; }
+.hint { margin: 0 0 10px; opacity: .85; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: default;
+}
+.btn:hover { background: rgba(255, 255, 255, .14); }
+.btn.solid { border-color: #fff; background: #fff; color: var(--purple); font-weight: 700; }
+.btn.solid:hover { background: var(--lilac); }
+
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.edit:focus-visible, .field:focus-visible { outline: 2px solid #B48BD3; outline-offset: 1px; }
+
+/* The pop-up window. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 10, 30, .62);
+}
+.dialog {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fff;
+  color: #2A1838;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.dialog h2 { margin: 0 0 6px; font-size: 18px; color: var(--purple); }
+.dialog p { margin: 0 0 12px; font-size: 14px; }
+.asks { display: grid; gap: 10px; list-style: none; margin: 0 0 14px; padding: 0; }
+.asks li { display: grid; gap: 8px; padding: 11px 12px; border-radius: 12px; background: #F3EDF8; }
+.asks .wk { font-size: 12px; color: #5A4868; }
+.asks .what { font-weight: 700; overflow-wrap: anywhere; }
+.asks .yn { display: flex; flex-wrap: wrap; gap: 6px; }
+.dialog .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.pbtn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--purple);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple);
+  font: inherit;
+  font-size: 14px;
+  cursor: default;
+}
+.pbtn.solid { background: var(--purple); color: #fff; font-weight: 700; }
+.pbtn.warn { border-color: var(--note-ink); background: var(--note-ink); color: #fff; font-weight: 700; }
+.pbtn:disabled { opacity: .45; cursor: default; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 28px);
+  padding: 9px 10px 9px 15px;
+  border-radius: 12px;
+  background: #2A1838;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  transform: translateX(-50%);
+}
+
+/* A narrow window: the settings bar slides in from the left. */
+@media (max-width: 999px) {
+  .app { display: block; padding: 12px 10px 44px; }
+  .app.noside .side { display: block; }
+  .main { margin: 0 auto; }
+  .lines { top: 9px; left: 6px; }
+  .corner { top: 9px; right: 6px; }
+  .sharepop { top: 52px; right: 6px; }
+  .side {
+    position: fixed;
+    z-index: 70;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(300px, 86vw);
+    max-height: none;
+    border-radius: 0 22px 22px 0;
+    transform: translateX(-105%);
+    transition: transform .18s ease;
+  }
+  .side.open { transform: none; box-shadow: 0 0 0 100vmax rgba(20, 10, 30, .55); }
+  .side .closer { display: block; }
+}
+@media (max-width: 740px) {
+  .tabs { min-height: 38px; margin-left: 40px; margin-right: 84px; }
+}
+@media (max-width: 480px) {
+  .box { border-radius: 22px; }
+  .score b { font-size: 38px; }
+  .top, .foot { padding-left: 16px; padding-right: 16px; }
+  .week h2 { padding-left: 16px; padding-right: 16px; }
+  .stamp { max-width: 96px; }
+  .plan { margin-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } .topbtn.busy svg { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <button class="lines" id="menuBtn" type="button" aria-label="Show or hide the settings bar" aria-controls="side"><i></i><i></i><i></i></button>
+  <div class="corner" id="corner">
+    <button class="topbtn" id="refreshBtn" type="button" aria-label="Refresh" title="Refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button class="topbtn" id="shareBtn" type="button" aria-label="Share this roadmap" title="Share this roadmap" aria-haspopup="dialog" aria-expanded="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5"/><path d="M7.5 8L12 3.5 16.5 8"/><path d="M5.5 12v6.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V12"/></svg>
+    </button>
+  </div>
+  <div class="sharepop" id="sharePop" role="dialog" aria-label="Sharing" hidden></div>
+  <aside class="side" id="side" aria-label="Roadmaps">
+    <h2><span id="sideTitle">Roadmaps</span><button class="ico closer" id="sideClose" type="button" aria-label="Close the roadmaps bar">×</button></h2>
+    <button class="btn solid newbtn" id="newBtn" type="button">+ New roadmap</button>
+    <form class="form" id="newForm" hidden novalidate>
+      <label>Title
+        <input class="field" id="newName" type="text" maxlength="160" autocomplete="off" placeholder="Name this roadmap">
+      </label>
+      <div id="newGoals"></div>
+      <button class="morebtn" id="newGoalMore" type="button">+ Another objective</button>
+      <label>Starts <input class="field" id="newFrom" type="date"></label>
+      <label>Ends <input class="field" id="newTo" type="date"></label>
+      <p class="say" id="newSay" role="status"></p>
+      <div class="acts">
+        <button class="btn solid" id="newGo" type="submit">Create</button>
+        <button class="btn" id="newCancel" type="button">Cancel</button>
+      </div>
+    </form>
+    <div class="seg" role="tablist" aria-label="Which roadmaps to list">
+      <button type="button" role="tab" id="segOn" aria-selected="true">Ongoing</button>
+      <button type="button" role="tab" id="segDone" aria-selected="false">Completed</button>
+    </div>
+    <ul class="rlist" id="rlist"></ul>
+    <div class="sidegoal" id="sideGoal" hidden>
+      <button class="btn goalmore" id="goalMore" type="button">+ Another objective</button>
+      <form class="form" id="goalForm" hidden novalidate>
+        <label><span id="goalLabel">Another objective</span>
+          <input class="field" id="goalText" type="text" maxlength="300" autocomplete="off" placeholder="What will be done by the end?">
+        </label>
+        <div class="acts">
+          <button class="btn solid" type="submit">Add</button>
+          <button class="btn" id="goalCancel" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+    <button class="btn installbtn" id="installBtn" type="button" hidden>Install as app</button>
+    <details class="how" id="how">
+      <summary>How to use</summary>
+      <div id="howOwner">
+
+      <h3>The idea</h3>
+      <p>A roadmap is a time frame with an objective. You set the time frame, then add line items to complete each week. Your current week is highlighted.</p>
+
+      <h3>Roadmaps</h3>
+      <ul>
+        <li><b>Start one:</b> press + New roadmap, give it a title and an objective, and pick the first and the last day. The weeks are made for you.</li>
+        <li><b>Switch:</b> the tabs running along the top are your current roadmaps. The settings bar lists every roadmap, under Ongoing or Completed.</li>
+        <li><b>Rename:</b> click the title.</li>
+        <li><b>The settings bar:</b> the three lines in the top left corner hide it and bring it back.</li>
+      </ul>
+
+      <h3>Lines</h3>
+      <ul>
+        <li><b>Add:</b> press the + on a week, type, then press Enter.</li>
+        <li><b>Finish:</b> tick the box. The day and time are saved beside the line.</li>
+        <li><b>Reword:</b> double-click the line.</li>
+        <li><b>Move:</b> drag the line to another place or another week.</li>
+        <li><b>Remove:</b> open the three dots on the line and press Remove this line.</li>
+        <li><b>Objective:</b> every roadmap ends with your objective, in gold. You are asked for it when you start a roadmap. To add another, press + Another objective in the settings bar. An objective can be ticked only when every other line is done.</li>
+      </ul>
+
+      <h3>Parameters: the three dots on a line</h3>
+      <ul>
+        <li><b>When:</b> give the line a day, a time, or a span of days.</li>
+        <li><b>Every week:</b> repeat the line. Pick the days, and for how many weeks. Each week gets its own copy to tick. Every copy has the same title and the same three-dot menu: change it on one and they all change. “For” is the number of weeks in all, counted from the first. Under each copy you see its place, like Week 2 of 4.</li>
+        <li><b>Circles:</b> for a line you do more than once in a week, such as three calls. Small circles take the place of the box. Tick them all to finish the line.</li>
+        <li><b>Start, Continue, Finish:</b> a repeating line says Start in its first week, Continue in the weeks between, and Finish in its last week.</li>
+      </ul>
+
+      <h3>Sub-objectives</h3>
+      <ul>
+        <li><b>Add:</b> click a line, press + Add a sub-objective, type, then press Enter. Each one is a circle under the line. The + Add a sub-objective row sits under the circles, above the notes, and goes away when you click anywhere else.</li>
+        <li><b>Tick:</b> click a circle when that part is done. Ticking them all does not tick the line. You tick the line yourself.</li>
+        <li><b>On a repeating line:</b> its sub-objectives show on every week, each week with its own circles. To give each week its own list, open the three dots and tick Each week sets its own sub-objectives.</li>
+        <li><b>Change or remove:</b> click one to reword it. The × beside it removes it.</li>
+      </ul>
+
+      <h3>Notes</h3>
+      <ul>
+        <li><b>Add:</b> click a line, press + Add a note, type, then press Enter. The + Add a note row goes away as soon as you click anywhere else.</li>
+        <li><b>Keep:</b> a note stays under its line. On a repeating line, a note belongs to that week’s copy only. To have a note show on every week, open the three dots and untick Each week sets its own notes.</li>
+        <li><b>Change or remove:</b> click a note to reword it. The × beside it removes it.</li>
+      </ul>
+
+      <h3>When a week ends</h3>
+      <p>If lines are still open after their week is over, the roadmap asks about them when you open it. For each one, say you finished it and when, or that you haven’t. A line you haven’t finished is marked Missed.</p>
+
+      <h3>The numbers at the top</h3>
+      <ul>
+        <li><b>Completed and not completed:</b> a plain count of the lines done and the lines left, in the whole roadmap.</li>
+        <li><b>Score:</b> how well you are keeping pace. It starts at 100, and it is counted apart from the two above.</li>
+      </ul>
+
+      <h3>How the score moves</h3>
+      <p>Every line is worth the same share of 100. With 20 lines, each one is worth 5.</p>
+      <ul>
+        <li><b>On time:</b> finish a line by the last day of its week and the score holds.</li>
+        <li><b>Late:</b> one day late loses a third of that line. Two days late loses two thirds. Three days or more, or never, loses all of it.</li>
+        <li><b>Ahead:</b> finish every line in this week before the week is over. Lines you then finish from next week earn 10% extra. Clear next week early too, and the week after earns 25% extra, then 45%, 70%, and double. This is how the score rises above 100.</li>
+        <li><b>Skipping ahead:</b> a later line ticked while this week still has open lines earns its normal share, with no extra.</li>
+      </ul>
+
+      <h3>Sharing</h3>
+      <ul>
+        <li><b>Share:</b> the arrow-in-a-box in the top right corner shares the roadmap you have open, then lets you invite people. Your other roadmaps stay private.</li>
+        <li><b>What they can do:</b> look at the roadmap and your progress, add lines, and add notes. Nothing else.</li>
+        <li><b>Their lines:</b> show in purple stripes. Press Keep to make one yours, or Delete to take it away. A striped line does not count until you keep it.</li>
+        <li><b>Their notes:</b> show in green. The × takes one away.</li>
+        <li><b>Stop:</b> press the share button again, then Stop sharing.</li>
+      </ul>
+
+      <h3>Saving</h3>
+      <p data-home="claude">Every change is saved to the Google Sheet by itself. The round arrow in the top right corner brings in changes made somewhere else. Striped lines and green notes are kept with this app, not in the Sheet, until you keep a line.</p>
+      <p data-home="google" hidden>Every roadmap is saved as a file of its own in your Google Drive, in a folder named Roadmap Schedule. Every change is saved to it by itself. The round arrow in the top right corner brings in changes made somewhere else.</p>
+
+      <div data-home="google" hidden>
+      <h3>Your Google Drive</h3>
+      <ul>
+        <li><b>Sharing:</b> the share button opens Google’s own Share window. Editor lets a person add lines and notes. Viewer lets them look.</li>
+        <li><b>Opening one shared with you:</b> open the link the owner sends you, or press Shared with me in this bar.</li>
+        <li><b>Progress report:</b> the bar at the very bottom of a roadmap. Press it to open your Google Doc. The first press makes the Doc and names it after the roadmap. Your notes and your progress are written into it as they happen. What you delete or un-tick is crossed out and stays. The people you share the roadmap with can open it too.</li>
+        <li><b>Each hour:</b> Google asks you to continue with one click.</li>
+      </ul>
+      </div>
+      </div>
+      <div id="howGuest" hidden>
+        <h3>The idea</h3>
+        <p>This roadmap belongs to someone else. A roadmap is a time frame with an objective, with line items to complete each week. The current week is highlighted.</p>
+        <h3>What you can do</h3>
+        <ul>
+          <li><b>Look:</b> see every line, what is done, and the score at the top.</li>
+          <li><b>Add a line:</b> press the + at the top right of a week, type, and press Enter. Your line shows in purple stripes until the owner keeps it or deletes it.</li>
+          <li><b>Add a note:</b> click a line, then + Add a note. Your notes show in green.</li>
+          <li data-home="google" hidden><b>Progress report:</b> the bar at the very bottom opens the owner’s Google Doc, with their notes and their progress as it happens. You can read it.</li>
+        </ul>
+        <h3>What you cannot do</h3>
+        <p>You cannot tick, change, move or delete anything, and you cannot make a new roadmap.</p>
+      </div>
+    </details>
+  </aside>
+
+  <main class="main">
+    <nav class="tabs" id="tabs" aria-label="Roadmaps running today"></nav>
+    <section class="box" aria-label="Roadmap">
+      <header class="top">
+        <div class="toprow">
+          <div class="topwords">
+            <h1 id="head">Roadmap schedule</h1>
+            <p class="span" id="span"></p>
+          </div>
+          <p class="score" id="score" hidden><span>Score</span><b id="scoreNum">100</b></p>
+        </div>
+        <div class="prog" id="prog" hidden>
+          <div class="track" id="track">
+            <p class="num" id="numDone"></p>
+            <div class="bar" id="bar" role="img"><i class="got" id="barGot"></i><i class="miss" id="barMiss"></i></div>
+            <p class="num right" id="numLeft"></p>
+          </div>
+          <p class="progtext" id="progText"></p>
+        </div>
+        <p class="status" id="status" role="status">Opening the Sheet…</p>
+        <div class="banner" id="problem" hidden>
+          <p id="problemText"></p>
+          <button class="btn solid" id="problemBtn" type="button">Try again</button>
+        </div>
+      </header>
+
+      <div id="weeks"></div>
+
+      <footer class="foot">
+        <p class="hint" id="hint">Click a line to add a note. Double-click a line to change the words. Drag a line to move it. The three dots on a line set its parameters.</p>
+        <div class="links">
+          <button class="btn" id="deleteBtn" type="button" hidden>Delete this roadmap</button>
+        </div>
+      </footer>
+      <div class="reportslot" id="reportSlot" hidden></div>
+    </section>
+  </main>
+</div>
+
+<div class="veil" id="veil" hidden>
+  <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"></div>
+</div>
+
+<div class="toast" id="toast" hidden>
+  <span id="toastText"></span>
+  <button class="btn" id="toastBtn" type="button">Undo</button>
+</div>
+
+<script src="config.js"></script>
+<script src="google.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Where the roadmaps live ---------- */
+
+  // Where the page is running. On Claude it reaches one Google Sheet through Claude's connector. On its
+  // own web address a helper file sets this, and every roadmap is a file of its own in the person's Drive.
+  var HOST = window.__roadmapHost || null;
+  var STORE = HOST ? "Google Drive" : "the Sheet";
+  var SERVER = "Google Sheets";
+  var SHEET_ID = "1D6cNgLQGjWbpLeM3LSSiksrIeaI1pNJDK0RlkvUQm9U";
+  var TAB = "Schedule";
+  // One row per thing, columns A to M:
+  //   A done · B words · C week number · D kind (roadmap, week, item, note) · E id · F roadmap id
+  //   G first day · H last day · I date or repeat, or "objective" · J finished at · K "missed" · L circles ticked/asked · M words to show
+  var COLS = 13;
+  var MAX_ROWS = HOST ? 20000 : 1000;         // one Sheet holds 1000 rows; in Drive every roadmap has a file of its own
+  var READ_INPUT = { spreadsheetId: SHEET_ID, range: TAB + "!A1:M" + MAX_ROWS };
+  var MAX_TEXT = 300;
+  var MAX_DOTS = 12;
+  var MAX_DAYS = 731;
+  var MAX_ADDS = 400;                        // guest lines and notes waiting at one time
+  var MAX_SHARE = 230000;                    // letters in a shared copy: the store takes 256 KiB a document
+  var MAIN = "main";                         // the roadmap the Google Doc shows
+  var AT_END = "__end__";                    // "put it after the last one"
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var DOW_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];    // Monday first
+
+  /* ---------- State ---------- */
+
+  var S = {
+    mcp: null,        // the connector bridge, or null
+    booted: false,
+    loaded: false,
+    base: null,       // the roadmaps as last read from, or written to, the Sheet
+    local: null,      // what is on screen: base plus changes not saved yet
+    queue: [],        // changes not saved yet, oldest first
+    flushing: false,
+    failed: false,
+    timer: null,
+    lastSync: 0,
+    quietUntil: 0,
+    unwatch: null,
+    pointerDown: false,
+    justDragged: 0,
+    day: "",
+    reading: false,
+    // Sharing. Someone with a shared copy never reaches the Sheet: the owner's app keeps a copy of
+    // each shared roadmap in the page's own store, and what guests add waits there for the owner.
+    guest: false,     // this viewer is looking at someone else's roadmaps
+    db: null,         // the page's store, or null
+    dbState: "",      // "": fine or still opening · "none": no store here · "slow" · "gone"
+    shared: {},       // roadmap id -> the copy in the store, as text
+    sent: {},         // roadmap id -> the copy last sent there
+    sharedLive: false,// the store has answered from the server, not only from memory
+    adds: [],         // lines and notes guests have added, as the store has them
+    pending: {},      // ones this viewer has just added, until the store shows them
+    hidden: {},       // ones the owner has just dealt with, until the store drops them
+    canAdd: null,     // guest: may add (true), may only look (false), not told (null)
+    roles: {},        // roadmap id -> "add" or "look", where the store says it for each roadmap
+    owners: {},       // roadmap id -> its owner's name, where the store gives one
+    report: null,     // the progress report helper, where this view has one
+    name: "",         // this viewer's own name, from the settings bar
+    nameUnsaved: false,
+    ownerName: "",    // the owner's name, as guests see it
+    share: null,      // Claude's own share sheet, when this view offers one
+    shareState: null
+  };
+  var ui = {
+    rm: null,         // id of the roadmap that is open
+    seg: "on",        // which list the settings bar shows: "on" or "done"
+    open: {},         // ids of lines whose notes are showing
+    menu: null,       // id of the line whose three-dot menu is open
+    draft: null,      // what that menu holds while it is being filled in
+    editId: null,     // id of the line, note or roadmap being reworded
+    editAt: null,     // the line a note is being reworded under
+    adding: null,     // {kind: "item", week} or {kind: "note", parent}
+    ask: null,        // the missed-deadline pop-up
+    confirm: null,    // the "delete this roadmap?" pop-up
+    asked: {},        // roadmaps already asked about since the page opened
+    stale: false,
+    rendering: false,
+    clickT: null,
+    toastT: null,
+    toastFn: null,
+    sharePop: false,  // the little window under the share button is showing
+    reportBusy: false // the progress report's Google Doc is being made
+  };
+  var D = null;       // the drag in progress
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function btn(cls, text, key) {
+    var b = el("button", cls, text);
+    b.type = "button";
+    if (key) b.setAttribute("data-key", key);
+    return b;
+  }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function clean(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, MAX_TEXT); }
+  var idSeq = 0;
+  function newId(prefix) {
+    idSeq = (idSeq + 1) % 1296;
+    return prefix + Date.now().toString(36) + idSeq.toString(36) + Math.random().toString(36).slice(2, 5);
+  }
+  var SUB = "sub";              // column D of a sub-objective row; its column I holds the key its copies share
+  var CARRIED = "carried";      // column K on a note row an earlier build repeated under later copies: read past, never written
+  function okId(s) { return /^[A-Za-z0-9_-]{1,40}$/.test(s); }
+  function hash(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+  /* ---------- Days and times ---------- */
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function day(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function isIso(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(day(s)) === s; }
+  function isTime(s) { return typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
+  function addDays(s, n) { var d = day(s); d.setDate(d.getDate() + n); return iso(d); }
+  function daysBetween(a, b) { return Math.round((day(b) - day(a)) / 86400000); }
+  function today() { return iso(new Date()); }
+  function nowStamp() { var d = new Date(); return iso(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function okStamp(s) { return isIso(s.slice(0, 10)) && (s.length === 10 || (s.charAt(10) === "T" && isTime(s.slice(11)))); }
+
+  // Day of the week, month, then the number: "Mon, Jan 11".
+  function sayDay(s) { var d = day(s); return DOW[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); }
+  function sayDayYear(s) { return sayDay(s) + ", " + s.slice(0, 4); }
+  function sayTime(t) { var h = +t.slice(0, 2); return ((h + 11) % 12 + 1) + ":" + t.slice(3) + (h < 12 ? " AM" : " PM"); }
+  function sayStamp(s) {
+    if (!s || !okStamp(s)) return "";
+    return sayDay(s.slice(0, 10)) + (s.length > 10 ? ", " + sayTime(s.slice(11)) : "");
+  }
+  function sayWeek(w) { return w.from === w.to ? sayDay(w.from) : sayDay(w.from) + " to " + sayDay(w.to); }
+
+  // A time frame is cut into weeks of seven days from its first day; the last
+  // box holds whatever days are left.
+  function splitWeeks(from, to) {
+    var out = [], s = from, n = 1;
+    while (s <= to) {
+      var e = addDays(s, 6);
+      if (e > to) e = to;
+      out.push({ n: n++, from: s, to: e });
+      s = addDays(e, 1);
+    }
+    return out;
+  }
+
+  /* ---------- A line's date or repeat ---------- */
+
+  function tm(s) { return isTime(s) ? s : ""; }
+
+  // How it is kept in the Sheet: "day=2027-01-05;time=14:00",
+  // "from=2027-01-05;to=2027-01-07", "weekly=1,3,5;time=09:00;until=2027-01-24;series=s1".
+  // "until" is the last day of the last week the repeat runs in; without it, it runs to the end.
+  function planText(p) {
+    if (!p) return "";
+    if (p.type === "day") return "day=" + p.day + (p.time ? ";time=" + p.time : "");
+    if (p.type === "span") {
+      return "from=" + p.from + (p.fromTime ? ";ftime=" + p.fromTime : "") +
+        ";to=" + p.to + (p.toTime ? ";ttime=" + p.toTime : "");
+    }
+    return "weekly=" + (p.days.length ? p.days.join(",") : "any") + (p.time ? ";time=" + p.time : "") +
+      (p.until ? ";until=" + p.until : "") + (p.series ? ";series=" + p.series : "") + (p.local ? ";subs=local" : "") +
+      (p.allNotes ? ";notes=all" : "");
+  }
+  function planOf(text) {
+    var o = {};
+    cell(text).split(";").forEach(function (part) {
+      var i = part.indexOf("=");
+      if (i > 0) o[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+    });
+    if (isIso(o.day)) return { type: "day", day: o.day, time: tm(o.time) };
+    if (isIso(o.from) && isIso(o.to) && o.to >= o.from) {
+      return { type: "span", from: o.from, fromTime: tm(o.ftime), to: o.to, toTime: tm(o.ttime) };
+    }
+    if (o.weekly) {
+      var days = [];
+      o.weekly.split(",").forEach(function (x) {
+        var n = parseInt(x, 10);
+        if (n >= 0 && n <= 6 && days.indexOf(n) < 0) days.push(n);
+      });
+      days.sort();
+      return { type: "weekly", days: days, time: tm(o.time), until: isIso(o.until) ? o.until : "",
+        series: okId(o.series || "") ? o.series : "", local: cell(o.subs).toLowerCase() === "local",
+        allNotes: cell(o.notes).toLowerCase() === "all" };
+    }
+    return null;
+  }
+  function sayPlan(p) {
+    if (!p) return "";
+    if (p.type === "day") return sayDay(p.day) + (p.time ? ", " + sayTime(p.time) : "");
+    if (p.type === "span") {
+      if (p.from === p.to) {
+        var times = [p.fromTime, p.toTime].filter(Boolean).map(sayTime);
+        return sayDay(p.from) + (times.length ? ", " + times.join(" to ") : "");
+      }
+      return sayDay(p.from) + (p.fromTime ? ", " + sayTime(p.fromTime) : "") + " to " +
+        sayDay(p.to) + (p.toTime ? ", " + sayTime(p.toTime) : "");
+    }
+    var names = WEEK_ORDER.filter(function (d) { return p.days.indexOf(d) >= 0; }).map(function (d) { return DOW[d]; });
+    return "Every week" + (names.length ? " on " + names.join(", ") : "") + (p.time ? " at " + sayTime(p.time) : "") +
+      (p.until ? ", until " + sayDay(p.until) : "");
+  }
+  function inSeries(it, series) {
+    return !!series && !!it.plan && it.plan.type === "weekly" && it.plan.series === series;
+  }
+  function seriesOf(it) { return it.plan && it.plan.type === "weekly" ? it.plan.series : ""; }
+  function untouched(it) {
+    var all = sharedNotes(it);                  // a note every week shows is not this copy's own
+    return !it.done && !it.missed && !it.ticks && !it.notes.some(function (n) { return !(all && n.key); }) &&
+      !(it.subs || []).some(function (x) { return x.done; });
+  }
+  // A repeating line's sub-objectives are the same in every week, unless its menu says each week sets its own.
+  function sharedSubs(it) { return !!seriesOf(it) && !it.plan.local; }
+  function subId(itemId, key) { return "u" + hash(itemId + "|" + key); }
+  // A repeating line's notes are each week's own, unless its menu says otherwise: then a note shows on every week.
+  function sharedNotes(it) { return !!seriesOf(it) && !!it.plan.allNotes; }
+  function noteId(itemId, key) { return "n" + hash(itemId + "|" + key); }
+  // Where a copy of a repeating line stands among its copies: Start, Continue or Finish.
+  function seriesStep(rm, w, it) {
+    var series = seriesOf(it);
+    if (!series || !rm || !w) return "";
+    var first = -1, last = -1, at = -1;
+    rm.weeks.forEach(function (x, i) {
+      if (x === w) at = i;
+      if (x.items.some(function (y) { return inSeries(y, series); })) { if (first < 0) first = i; last = i; }
+    });
+    if (at < 0 || first < 0) return "";
+    if (first === last) return "Start and finish";
+    return at === first ? "Start" : at === last ? "Finish" : "Continue";
+  }
+  // Where a copy of a repeating line stands: "Week 2 of 9". Weeks are counted from the first
+  // week the line is in; the total is the "For" number of its menu.
+  function seriesPlace(rm, w, it) {
+    var series = seriesOf(it);
+    if (!series || !rm || !w) return "";
+    var first = -1, at = -1, total = 0, until = it.plan.until || "";
+    rm.weeks.forEach(function (x, i) {
+      if (first < 0 && x.items.some(function (y) { return inSeries(y, series); })) first = i;
+      if (x === w) at = i;
+    });
+    if (first < 0 || at < first) return "";
+    rm.weeks.forEach(function (x, i) { if (i >= first && (!until || x.from <= until)) total++; });
+    var n = at - first + 1;
+    return "Week " + n + " of " + Math.max(total, n);
+  }
+  // The words under a line: for a repeating line, its place comes first.
+  function sayWhen(rm, w, it) {
+    if (!it.plan) return "";
+    var place = seriesPlace(rm, w, it);
+    return (place ? place + " · " : "") + sayPlan(it.plan);
+  }
+
+  /* ---------- Sheet rows <-> roadmaps ---------- */
+
+  function cell(v) { return v == null ? "" : String(v).replace(/\s+/g, " ").trim(); }
+  function truthy(v) { return v === true || String(v).toUpperCase() === "TRUE"; }
+  function isoOr(v) { var s = cell(v); return isIso(s) ? s : ""; }
+
+  // Rows of the Sheet, top to bottom, become roadmaps holding weeks holding lines holding notes.
+  function parse(values) {
+    var m = { roadmaps: [] }, seen = {}, counts = {}, rm = null, week = null, item = null, usedN = {}, maxN = 0;
+    function idFor(raw, kind, text) {
+      var id = cell(raw);
+      if (!okId(id) || seen[id]) {
+        var key = kind + "|" + (rm ? rm.id : "") + "|" + (week ? week.n : 0) + "|" + text;
+        counts[key] = (counts[key] || 0) + 1;
+        id = "h" + hash(key + "|" + counts[key]);
+        while (seen[id]) id += "x";
+      }
+      seen[id] = true;
+      return id;
+    }
+    // old: rows written before roadmaps had a row of their own belong to the first one.
+    function startRoadmap(r, old) {
+      rm = {
+        id: null,
+        name: old ? "Business roadmap" : cell(r[1]).slice(0, MAX_TEXT),
+        from: old ? "2026-12-28" : isoOr(r[6]),
+        to: old ? "2027-03-01" : isoOr(r[7]),
+        weeks: []
+      };
+      rm.id = idFor(old ? MAIN : r[4], "roadmap", rm.name);
+      m.roadmaps.push(rm);
+      week = null; item = null; usedN = {}; maxN = 0;
+    }
+    function startWeek(r) {
+      var n = parseInt(cell(r[2]), 10);
+      if (!(n > 0) || usedN[n]) n = maxN + 1;
+      usedN[n] = true;
+      if (n > maxN) maxN = n;
+      week = { id: null, n: n, from: isoOr(r[6]), to: isoOr(r[7]), items: [] };
+      week.id = idFor(r[4], "week", "week " + n);
+      rm.weeks.push(week);
+      item = null;
+    }
+    function readItem(r, text) {
+      var it = { id: idFor(r[4], "item", text), text: text, done: truthy(r[0]), doneAt: "", missed: false,
+        plan: planOf(r[8]), count: 0, ticks: 0, notes: [], subs: [] };
+      var stamp = cell(r[9]), dots = /^(\d{1,2})\/(\d{1,2})$/.exec(cell(r[11]));
+      if (it.done && okStamp(stamp)) it.doneAt = stamp;
+      if (!it.done && cell(r[10]).toLowerCase() === "missed") it.missed = true;
+      if (dots && +dots[2] > 0) {
+        it.count = Math.min(+dots[2], MAX_DOTS);
+        it.ticks = it.done ? it.count : Math.min(+dots[1], it.count - 1);   // the tick box in column A has the last word
+      }
+      return it;
+    }
+    for (var i = 0; i < values.length; i++) {
+      var r = values[i] || [];
+      var text = cell(r[1]).slice(0, MAX_TEXT), kind = cell(r[3]).toLowerCase();
+      if (kind === "roadmap") { startRoadmap(r, false); continue; }
+      if (kind === "week") { if (!rm) startRoadmap(r, true); startWeek(r); continue; }
+      if (!text) continue;                       // nothing written on this row
+      if (!rm) startRoadmap(r, true);
+      if (!week) startWeek([]);
+      if (kind === SUB && item) {               // a sub-objective of the line above: a circle of its own
+        var sub = { id: idFor(r[4], "sub", text), text: text, done: truthy(r[0]), key: cell(r[8]) };
+        if (!okId(sub.key)) sub.key = sub.id;
+        item.subs.push(sub);
+        continue;
+      }
+      if (kind === "note" && item) {
+        if (cell(r[10]).toLowerCase() === CARRIED) continue;     // a repeat of a note from an earlier week: not a note of this line
+        var note = { id: idFor(r[4], "note", text), text: text }, nkey = cell(r[8]);
+        if (okId(nkey)) note.key = nkey;         // a note every week of a repeat shows: its copies share this
+        item.notes.push(note);
+        continue;
+      }
+      item = readItem(r, text);
+      if (kind === GOAL || cell(r[8]).toLowerCase() === GOAL) item.goal = true;
+      week.items.push(item);
+    }
+    m.roadmaps.forEach(settleDates);
+    m.roadmaps.forEach(settleSeries);
+    m.roadmaps.forEach(settleGoals);
+    return m;
+  }
+
+  // Fill in any days the Sheet did not give.
+  function settleDates(rm) {
+    if (!rm.from) {
+      for (var i = 0; i < rm.weeks.length && !rm.from; i++) rm.from = rm.weeks[i].from;
+      if (!rm.from) rm.from = today();
+    }
+    rm.weeks.forEach(function (w) {
+      var given = !!w.to;
+      if (!w.from) w.from = addDays(rm.from, 7 * (w.n - 1));
+      if (!w.to || w.to < w.from) w.to = addDays(w.from, 6);
+      if (!given && rm.to && w.from <= rm.to && w.to > rm.to) w.to = rm.to;
+    });
+    if (!rm.to || rm.to < rm.from) {
+      rm.to = rm.weeks.length ? rm.weeks[rm.weeks.length - 1].to : rm.from;
+      if (rm.to < rm.from) rm.to = rm.from;
+    }
+  }
+
+  // An objective is a line with this word in the Sheet's hidden column I, where a date or a repeat
+  // would be. It stays an "item" row, so the Sheet and the roadmap doc show it like any line.
+  // Objectives are always the last
+  // lines of the last week, and one is ticked only when every other line is done.
+  var GOAL = "objective";
+  function settleGoals(rm) {
+    var goals = [];
+    if (!rm.weeks.length) return;
+    rm.weeks.forEach(function (w) {
+      if (!w.items.some(function (x) { return x.goal; })) return;
+      w.items = w.items.filter(function (x) { if (x.goal) { goals.push(x); return false; } return true; });
+    });
+    var last = rm.weeks[rm.weeks.length - 1];
+    goals.forEach(function (g) { g.plan = null; last.items.push(g); });
+  }
+  // How many lines, objectives apart, are still not done.
+  function othersLeft(rm) {
+    var n = 0;
+    rm.weeks.forEach(function (w) { w.items.forEach(function (x) { if (!x.goal && !x.done) n++; }); });
+    return n;
+  }
+
+  function stats(rm, t) {
+    var st = { total: 0, done: 0, missed: 0, open: 0, late: [], pct: 0 }, left = othersLeft(rm), unanswered = 0;
+    rm.weeks.forEach(function (w) { w.items.forEach(function (x) { if (!x.goal && !x.done && !x.missed) unanswered++; }); });
+    rm.weeks.forEach(function (w) {
+      w.items.forEach(function (it) {
+        st.total++;
+        if (it.done) st.done++;
+        else if (it.missed) st.missed++;
+        else if (it.goal && left) {              // it cannot be ticked yet, so there is nothing to ask about it
+          if (unanswered) st.open++; else st.missed++;        // every other line is answered, and not all were done
+        }
+        else { st.open++; if (w.to < t) st.late.push({ w: w, it: it }); }
+      });
+    });
+    if (st.total) st.pct = Math.round(100 * st.done / st.total);
+    return st;
+  }
+  /* ---------- The score (kept apart from the count of lines done) ---------- */
+
+  // A line in a later week ticked while this week is still unfinished:
+  // 1 gives it its plain worth with no bonus, 0 would give it nothing.
+  var AHEAD_PLAIN = 1;
+
+  // Whole weeks finished ahead of time: 1.1, 1.25, 1.45, 1.7, 2 and so on.
+  // Each step adds 0.05 more than the step before it.
+  function bonusFor(k) { return k > 0 ? Math.round((1 + 0.025 * k * (k + 3)) * 100) / 100 : 1; }
+  // A finish day with no time counts as the end of that day.
+  function doneWhen(it) { return it.doneAt ? (it.doneAt.length > 10 ? it.doneAt : it.doneAt + "T23:59") : ""; }
+  function weekDoneBy(w, stamp) {
+    return w.items.every(function (x) { return x.done && doneWhen(x) <= stamp; });
+  }
+  function points(x) { return String(Math.round(x * 10) / 10); }
+
+  // The score starts at 100 and stays there while every line is finished on time.
+  // Every line is worth 100 divided by the number of lines in the roadmap.
+  //   Finished by the last day of its week: nothing changes.
+  //   One day after: a third of its worth comes off. Two days after: two thirds. Later: all of it.
+  //   Still open after its week ended: the same amounts come off day by day,
+  //   because that is what the line can no longer earn.
+  //   Finished before its own week begins, when the week of that day and the
+  //   weeks after it (k in a row) were already finished: its worth times bonusFor(k),
+  //   so the score goes above 100.
+  function score(rm, t) {
+    var out = { each: 0, sum: 100, by: {} }, n = 0;
+    t = t || today();
+    rm.weeks.forEach(function (w) { n += w.items.length; });
+    if (!n) return out;
+    out.each = 100 / n;
+    out.sum = 0;
+    rm.weeks.forEach(function (w, wi) {
+      w.items.forEach(function (it) {
+        if (!it.done) {
+          var gone = daysBetween(w.to, t);
+          out.sum += out.each * (gone >= 3 ? 0 : gone === 2 ? 1 / 3 : gone === 1 ? 2 / 3 : 1);
+          return;
+        }
+        var f = 1, why = "";
+        if (it.doneAt) {
+          var d = it.doneAt.slice(0, 10), late = daysBetween(w.to, d);
+          if (late >= 3) { f = 0; why = "late · no points"; }
+          else if (late === 2) { f = 1 / 3; why = "2 days late · ⅓ points"; }
+          else if (late === 1) { f = 2 / 3; why = "1 day late · ⅔ points"; }
+          else if (d < w.from) {
+            var c = 0, k = 0, stamp = doneWhen(it), j;
+            for (j = 0; j < rm.weeks.length; j++) if (rm.weeks[j].from <= d) c = j;   // the week that day is in
+            if (c < wi) {
+              for (j = c; j < wi; j++) {
+                if (!rm.weeks[j].items.length) continue;     // a week with no lines neither adds to the count nor stops it
+                if (!weekDoneBy(rm.weeks[j], stamp)) break;
+                k++;
+              }
+              if (k) { f = bonusFor(k); why = "bonus ×" + f; }
+              else if (!AHEAD_PLAIN) { f = 0; why = "ahead of this week · no points"; }
+            }
+          }
+        }
+        out.by[it.id] = { f: f, why: why };
+        out.sum += out.each * f;
+      });
+    });
+    return out;
+  }
+
+  // "soon": not started. "running": today is inside it. "late": ended with lines
+  // still to answer. "done": every line is ticked, or it has ended and nothing is left open.
+  function phase(rm, st, t) {
+    if (st.total && st.done === st.total) return "done";
+    if (t > rm.to) return st.open ? "late" : "done";
+    return t < rm.from ? "soon" : "running";
+  }
+
+  // What the Sheet shows beside a line.
+  function shownItem(it, got, rm, w) {
+    var parts = [];
+    if (it.goal) parts.push("Objective");
+    if (it.plan) { var step = seriesStep(rm, w, it); parts.push((step ? step + " · " : "") + sayWhen(rm, w, it)); }
+    if (it.count) parts.push(it.ticks + " of " + it.count);
+    if (it.done && it.doneAt) parts.push("Done " + sayStamp(it.doneAt));
+    else if (it.missed) parts.push("Missed");
+    return parts.join(" · ");
+  }
+  function shownRoadmap(rm, sc) {
+    var st = stats(rm, today());
+    return sayDayYear(rm.from) + " to " + sayDayYear(rm.to) +
+      (st.total ? " · " + st.pct + "% complete · score " + points(sc.sum) : "");
+  }
+
+  // A leading apostrophe makes Sheets keep the words as plain text.
+  function asText(s) { return s ? "'" + s : ""; }
+  function blank() { var r = []; while (r.length < COLS) r.push(""); return r; }
+
+  function rowsOf(m) {
+    var rows = [];
+    m.roadmaps.forEach(function (rm, ri) {
+      var sc = score(rm);
+      if (ri) { rows.push(blank()); rows.push(blank()); }
+      rows.push(["", asText(rm.name), "", "roadmap", rm.id, rm.id, asText(rm.from), asText(rm.to), "", "", "", "", asText(shownRoadmap(rm, sc))]);
+      rm.weeks.forEach(function (w) {
+        var f = asText(w.from), t = asText(w.to);
+        rows.push(blank());
+        rows.push(["", asText(sayWeek(w)), w.n, "week", w.id, rm.id, f, t, "", "", "", "", ""]);
+        w.items.forEach(function (it) {
+          rows.push([!!it.done, asText(it.text), w.n, "item", it.id, rm.id, f, t, asText(it.goal ? GOAL : planText(it.plan)),
+            asText(it.done ? it.doneAt : ""), it.missed && !it.done ? "missed" : "",
+            it.count ? asText(it.ticks + "/" + it.count) : "", asText(shownItem(it, sc.by[it.id], rm, w))]);
+          (it.subs || []).forEach(function (sb) {
+            rows.push([!!sb.done, asText(sb.text), w.n, SUB, sb.id, rm.id, "", "", asText(sb.key), "", "", "", ""]);
+          });
+          it.notes.forEach(function (nt) {
+            rows.push(["", asText(nt.text), w.n, "note", nt.id, rm.id, "", "", asText(nt.key || ""), "", "", "", ""]);
+          });
+        });
+      });
+    });
+    if (rows.length > MAX_ROWS) throw { code: "too_long" };
+    return rows;
+  }
+
+  /* ---------- Finding things ---------- */
+
+  function roadmapById(m, id) {
+    for (var a = 0; a < m.roadmaps.length; a++) if (m.roadmaps[a].id === id) return m.roadmaps[a];
+    return null;
+  }
+  function weekById(m, id) {
+    for (var a = 0; a < m.roadmaps.length; a++) {
+      var ws = m.roadmaps[a].weeks;
+      for (var b = 0; b < ws.length; b++) if (ws[b].id === id) return { rm: m.roadmaps[a], w: ws[b], wi: b };
+    }
+    return null;
+  }
+  function findItem(m, id) {
+    for (var a = 0; a < m.roadmaps.length; a++) {
+      var ws = m.roadmaps[a].weeks;
+      for (var b = 0; b < ws.length; b++) {
+        var items = ws[b].items;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id === id) return { rm: m.roadmaps[a], w: ws[b], wi: b, i: i, it: items[i] };
+        }
+      }
+    }
+    return null;
+  }
+  function findNote(m, id) {
+    for (var a = 0; a < m.roadmaps.length; a++) {
+      var ws = m.roadmaps[a].weeks;
+      for (var b = 0; b < ws.length; b++) {
+        var items = ws[b].items;
+        for (var c = 0; c < items.length; c++) {
+          var notes = items[c].notes;
+          for (var i = 0; i < notes.length; i++) if (notes[i].id === id) return { it: items[c], i: i, nt: notes[i] };
+        }
+      }
+    }
+    return null;
+  }
+  function findSub(m, id) {
+    for (var a = 0; a < m.roadmaps.length; a++) {
+      var ws = m.roadmaps[a].weeks;
+      for (var b = 0; b < ws.length; b++) {
+        var items = ws[b].items;
+        for (var c = 0; c < items.length; c++) {
+          var subs = items[c].subs || [];
+          for (var i = 0; i < subs.length; i++) {
+            if (subs[i].id === id) return { rm: m.roadmaps[a], w: ws[b], it: items[c], i: i, sb: subs[i] };
+          }
+        }
+      }
+    }
+    return null;
+  }
+  // Every copy of a line that shares its sub-objectives: the line itself, or all of a repeat's copies.
+  function subHosts(rm, it) {
+    if (!sharedSubs(it)) return [it];
+    var series = seriesOf(it), out = [];
+    rm.weeks.forEach(function (w) { w.items.forEach(function (x) { if (inSeries(x, series)) out.push(x); }); });
+    return out;
+  }
+  // The same for notes: the line itself, or every copy of a repeat whose notes show on every week.
+  function noteHosts(rm, it) {
+    if (!sharedNotes(it)) return [it];
+    var series = seriesOf(it), out = [];
+    rm.weeks.forEach(function (w) { w.items.forEach(function (x) { if (inSeries(x, series)) out.push(x); }); });
+    return out;
+  }
+  function roadmapOf(m, it) {
+    for (var a = 0; a < m.roadmaps.length; a++) {
+      var ws = m.roadmaps[a].weeks;
+      for (var b = 0; b < ws.length; b++) if (ws[b].items.indexOf(it) >= 0) return m.roadmaps[a];
+    }
+    return null;
+  }
+  // The same repeating line in the weeks after this one.
+  // A repeating line is one line shown in several weeks: every copy has the same title, the
+  // same parameters and the same number of circles. Where copies differ, what most of them
+  // have is used, and on a tie what the later week has.
+  function settleSeries(rm) {
+    var groups = Object.create(null);
+    rm.weeks.forEach(function (w) {
+      w.items.forEach(function (it) {
+        var s = seriesOf(it);
+        if (s) (groups[s] = groups[s] || []).push(it);
+      });
+    });
+    Object.keys(groups).forEach(function (s) {
+      var list = groups[s];
+      function pick(of) {
+        var n = Object.create(null), best = list[0], top = 0;
+        list.forEach(function (it) { var k = of(it); n[k] = (n[k] || 0) + 1; });
+        list.forEach(function (it) { var k = of(it); if (n[k] >= top) { top = n[k]; best = it; } });
+        return best;
+      }
+      var text = pick(function (it) { return it.text; }).text;
+      var plan = pick(function (it) { return planText(it.plan); }).plan;
+      var count = pick(function (it) { return "c" + it.count; }).count;
+      list.forEach(function (it) {
+        it.text = text;
+        it.plan = clone(plan);
+        if (it.count !== count) {
+          it.count = count;
+          it.ticks = count ? (it.done ? count : Math.min(it.ticks, count - 1)) : 0;
+        }
+      });
+    });
+  }
+  // The copy the others follow: the one in the earliest week. A line that does not repeat is its own.
+  function firstCopy(f) {
+    var series = seriesOf(f.it);
+    if (!series) return f;
+    for (var wi = 0; wi < f.rm.weeks.length; wi++) {
+      var items = f.rm.weeks[wi].items;
+      for (var i = 0; i < items.length; i++) {
+        if (inSeries(items[i], series)) return { rm: f.rm, w: f.rm.weeks[wi], wi: wi, i: i, it: items[i] };
+      }
+    }
+    return f;
+  }
+  function laterCopies(f) {
+    var out = [], series = seriesOf(f.it);
+    if (!series) return out;
+    f.rm.weeks.forEach(function (w, wi) {
+      if (wi <= f.wi) return;
+      w.items.forEach(function (x, i) { if (inSeries(x, series)) out.push({ w: w, wi: wi, i: i, it: x }); });
+    });
+    return out;
+  }
+  // after === null: at the start. An id that is not there (or AT_END): at the end.
+  function insertAfter(list, x, after) {
+    if (after === null) { list.unshift(x); return; }
+    for (var i = 0; i < list.length; i++) if (list[i].id === after) { list.splice(i + 1, 0, x); return; }
+    list.push(x);
+  }
+
+  /* ---------- Changes ---------- */
+
+  function setDone(it, v, at) {
+    it.done = !!v;
+    it.doneAt = it.done && at && okStamp(at) ? at : "";
+    if (it.done) it.missed = false;
+    if (it.count) it.ticks = it.done ? it.count : Math.min(it.ticks, it.count - 1);
+  }
+  function setTicks(it, v, at) {
+    if (!it.count) return;
+    var was = it.done;
+    it.ticks = Math.max(0, Math.min(it.count, v | 0));
+    it.done = it.ticks === it.count;
+    if (!it.done) it.doneAt = "";
+    else if (!was) { it.doneAt = at && okStamp(at) ? at : ""; it.missed = false; }
+  }
+  function setCount(it, n, at) {
+    n = Math.max(0, Math.min(MAX_DOTS, n | 0));
+    if (n === it.count) return;
+    if (!n) { it.count = 0; it.ticks = 0; return; }
+    if (!it.count) { it.count = n; it.ticks = it.done ? n : 0; return; }
+    var ticks = Math.min(it.ticks, n);
+    it.count = n;
+    setTicks(it, ticks, at);
+  }
+
+  // Every change can be applied twice without harm, so it is safe to apply it
+  // again on top of a fresh copy of the Sheet before saving.
+  function applyOp(m, op) {
+    var f, g, h, rm;
+    if (op.t === "done") {
+      f = findItem(m, op.id);
+      if (f && !(op.v && f.it.goal && othersLeft(f.rm))) setDone(f.it, op.v, op.at);     // an objective waits for every other line
+    } else if (op.t === "ticks") {
+      f = findItem(m, op.id); if (f && !(f.it.goal && othersLeft(f.rm))) setTicks(f.it, op.v, op.at);
+    } else if (op.t === "count") {
+      f = findItem(m, op.id);
+      if (f) {
+        var ringed = seriesOf(f.it);           // a repeating line has the same circles in every week
+        if (ringed) f.rm.weeks.forEach(function (w) {
+          w.items.forEach(function (x) { if (x !== f.it && inSeries(x, ringed)) setCount(x, op.v, op.at); });
+        });
+        setCount(f.it, op.v, op.at);
+      }
+    } else if (op.t === "missed") {
+      f = findItem(m, op.id); if (f && !f.it.done) f.it.missed = !!op.v;
+    } else if (op.t === "text") {
+      f = findItem(m, op.id);
+      if (f) {
+        var named = seriesOf(f.it);            // a repeating line has one title in every week
+        if (named) f.rm.weeks.forEach(function (w) {
+          w.items.forEach(function (x) { if (inSeries(x, named)) x.text = op.v; });
+        });
+        f.it.text = op.v;
+      } else if ((g = findSub(m, op.id))) {
+        subHosts(g.rm, g.it).forEach(function (x) {
+          (x.subs || []).forEach(function (sb) { if (sb === g.sb || sb.key === g.sb.key) sb.text = op.v; });
+        });
+      } else if ((g = findNote(m, op.id))) {
+        if (g.nt.key && sharedNotes(g.it) && (rm = roadmapOf(m, g.it))) {
+          noteHosts(rm, g.it).forEach(function (x) {
+            x.notes.forEach(function (nt) { if (nt.key === g.nt.key) nt.text = op.v; });
+          });
+        }
+        g.nt.text = op.v;
+      } else if ((rm = roadmapById(m, op.id))) rm.name = op.v;
+    } else if (op.t === "del") {
+      f = findItem(m, op.id);
+      if (f) {
+        f.w.items.splice(f.i, 1);
+      } else if ((g = findSub(m, op.id))) {
+        var goneKey = g.sb.key, goneSub = g.sb;
+        subHosts(g.rm, g.it).forEach(function (x) {
+          x.subs = (x.subs || []).filter(function (sb) { return sb !== goneSub && sb.key !== goneKey; });
+        });
+      } else if ((g = findNote(m, op.id))) {
+        var noteKey = g.nt.key, goneNote = g.nt;
+        if (noteKey && sharedNotes(g.it) && (rm = roadmapOf(m, g.it))) {
+          noteHosts(rm, g.it).forEach(function (x) {
+            x.notes = x.notes.filter(function (nt) { return nt !== goneNote && nt.key !== noteKey; });
+          });
+        } else g.it.notes.splice(g.i, 1);
+      }
+    } else if (op.t === "addItem") {
+      h = weekById(m, op.week);
+      if (h && !findItem(m, op.item.id)) {
+        (op.item.notes || []).forEach(function (nt) { var had = findNote(m, nt.id); if (had) had.it.notes.splice(had.i, 1); });
+        var fresh = clone(op.item);
+        fresh.subs = (fresh.subs || []).filter(function (sb) { return !findSub(m, sb.id); });
+        insertAfter(h.w.items, fresh, op.after);
+      }
+    } else if (op.t === "sub") {
+      g = findSub(m, op.id);
+      if (g) g.sb.done = !!op.v;
+    } else if (op.t === "addSub") {
+      f = findItem(m, op.parent);
+      if (f && !findSub(m, op.sub.id)) {
+        // on a repeating line it goes on every copy, each with a circle of its own
+        subHosts(f.rm, f.it).forEach(function (x) {
+          if (!x.subs) x.subs = [];
+          if (x.subs.some(function (sb) { return sb.key === op.sub.key; })) return;
+          var one = { id: x === f.it ? op.sub.id : subId(x.id, op.sub.key), text: op.sub.text, done: false, key: op.sub.key };
+          if (x === f.it) insertAfter(x.subs, one, op.after); else x.subs.push(one);
+        });
+      }
+    } else if (op.t === "addNote") {
+      f = findItem(m, op.parent);
+      if (f && !findNote(m, op.note.id)) {
+        if (op.note.key && sharedNotes(f.it)) {
+          // on a repeating line whose notes show on every week, it goes under every copy
+          noteHosts(f.rm, f.it).forEach(function (x) {
+            if (x.notes.some(function (nt) { return nt.key === op.note.key; })) return;
+            var one = { id: x === f.it ? op.note.id : noteId(x.id, op.note.key), text: op.note.text, key: op.note.key };
+            if (x === f.it) insertAfter(x.notes, one, op.after); else x.notes.push(one);
+          });
+        } else insertAfter(f.it.notes, clone(op.note), op.after);
+      }
+    } else if (op.t === "move") {
+      f = findItem(m, op.id); h = weekById(m, op.week);
+      if (f && h) {
+        f.w.items.splice(f.i, 1);
+        insertAfter(h.w.items, f.it, op.after);
+        if (op.plan !== undefined) f.it.plan = op.plan ? clone(op.plan) : null;
+      }
+    } else if (op.t === "plan") {
+      f = findItem(m, op.id);
+      if (!f) return;
+      var series = op.plan && op.plan.type === "weekly" ? op.plan.series : "";
+      if (series) {
+        // every copy of the repeat knows the same last week
+        f.rm.weeks.forEach(function (w, wi) {
+          if (wi < f.wi) w.items.forEach(function (x) { if (inSeries(x, series)) x.plan.until = op.plan.until || ""; });
+        });
+        // the copies in later weeks follow, and weeks without one get one
+        laterCopies({ rm: f.rm, wi: f.wi, it: { plan: op.plan } }).forEach(function (x) { x.it.plan = clone(op.plan); });
+        (op.copies || []).forEach(function (c) {
+          var w = weekById(m, c.week);
+          if (!w || w.rm !== f.rm || findItem(m, c.id)) return;
+          if (w.w.items.some(function (x) { return inSeries(x, series); })) return;
+          w.w.items.push({ id: c.id, text: f.it.text, done: false, doneAt: "", missed: false,
+            plan: clone(op.plan), count: f.it.count, ticks: 0,
+            notes: !op.plan.allNotes ? [] : f.it.notes.filter(function (nt) { return nt.key; }).map(function (nt) {
+              return { id: noteId(c.id, nt.key), text: nt.text, key: nt.key };
+            }),
+            subs: op.plan.local ? [] : (f.it.subs || []).map(function (sb) {
+              return { id: subId(c.id, sb.key), text: sb.text, done: false, key: sb.key };
+            }) });
+        });
+      }
+      f.it.plan = op.plan ? clone(op.plan) : null;
+      (op.drop || []).forEach(function (id) {
+        var x = findItem(m, id);
+        if (x && x.it !== f.it && untouched(x.it)) x.w.items.splice(x.i, 1);
+      });
+      if (op.week) {
+        h = weekById(m, op.week);
+        f = findItem(m, op.id);
+        if (h && f && h.rm === f.rm && h.w !== f.w) { f.w.items.splice(f.i, 1); h.w.items.push(f.it); }
+      }
+    } else if (op.t === "addRoadmap") {
+      if (!roadmapById(m, op.roadmap.id)) insertAfter(m.roadmaps, clone(op.roadmap), op.after);
+    } else if (op.t === "delRoadmap") {
+      rm = roadmapById(m, op.id);
+      if (rm) m.roadmaps.splice(m.roadmaps.indexOf(rm), 1);
+    }
+    m.roadmaps.forEach(settleGoals);            // whatever changed, the objectives stay last
+  }
+
+  function act(op) {
+    if (!S.local || S.guest) return;            // a shared copy changes nothing of the owner's
+    applyOp(S.local, op);
+    S.queue.push(op);
+    S.failed = false;
+    hideProblem();
+    scheduleFlush(700);
+    paintStatus();
+  }
+
+  /* ---------- Talking to the Sheet ---------- */
+
+  function findValues(o) {
+    if (typeof o === "string") { try { o = JSON.parse(o); } catch (e) { return null; } }
+    if (!o || typeof o !== "object") return null;
+    if (Array.isArray(o.values)) return o.values;
+    if (typeof o.range === "string") return [];            // an empty range comes back with no values
+    if (o.content && typeof o.content === "object" && !Array.isArray(o.content)) return findValues(o.content);
+    return null;
+  }
+  function extractValues(result) {
+    if (!result) return null;
+    var tries = [result.payload, result.structuredContent];
+    if (Array.isArray(result.content)) {
+      result.content.forEach(function (b) { if (b && b.type === "text") tries.push(b.text); });
+    }
+    for (var i = 0; i < tries.length; i++) {
+      var v = findValues(tries[i]);
+      if (v) return v;
+    }
+    return null;
+  }
+
+  async function readRemote() {
+    var res;
+    try {
+      res = await S.mcp.callTool(SERVER, "get_values", READ_INPUT, { cache: false });
+    } catch (err) {
+      if (!err || !err.retryable) throw err;
+      await wait(Math.min(err.retryAfterMs || 1200 + Math.random() * 1500, 20000));
+      res = await S.mcp.callTool(SERVER, "get_values", READ_INPUT, { cache: false });
+    }
+    var values = extractValues(res);
+    if (!values) throw { code: "bad_reply" };
+    return values;
+  }
+
+  function isDenial(code) {
+    if (HOST) return false;                     // there, a sign-in that ran out is put right with one click; nothing is put away
+    return code === "needs_reauth" || code === "server_not_connected" || code === "selection_required" ||
+      code === "server_not_found" || code === "blocked_by_policy" || code === "not_in_manifest";
+  }
+
+  function explain(err, saving) {
+    var code = (err && err.code) || "upstream_error";
+    var msg = err && typeof err.message === "string" ? err.message.slice(0, 220) : "";
+    if (HOST) {
+      if (code === "needs_reauth") return "Google needs you to continue. Press Continue with Google at the bottom of the page.";
+      if (code === "rate_limited" || code === "server_unavailable") {
+        return saving ? "Google Drive didn’t answer, so your change may not be saved yet." : "Google Drive didn’t answer just now.";
+      }
+      if (code === "tool_error") return "Google Drive answered with a problem" + (msg ? ": " + msg : ".");
+      if (code === "too_long") return "There is room for " + MAX_ROWS + " rows in all and the roadmaps no longer fit. Remove some lines, or delete a finished roadmap, then try again.";
+      if (code === "bad_reply") return "Google Drive sent back something this page couldn’t read.";
+      return saving ? "Your change couldn’t be saved just now." : "Your roadmaps couldn’t be opened just now.";
+    }
+    switch (code) {
+      case "needs_reauth":
+        return "Google Sheets needs to be reconnected. In Claude, open Settings, then Connectors, and reconnect Google Sheets.";
+      case "server_not_connected":
+      case "selection_required":
+      case "server_not_found":
+        return "Google Sheets isn’t connected for you in Claude. In Claude, open Settings, then Connectors, and connect Google Sheets.";
+      case "not_in_manifest":
+      case "blocked_by_policy":
+        return "Google Sheets isn’t allowed for this page on your account.";
+      case "approval_required":
+        return saving ? "Claude needs your OK before it can save to the Sheet." : "Claude needs your OK before it can open the Sheet.";
+      case "tool_error":
+        return "Google Sheets answered with a problem" + (msg ? ": " + msg : ".") + " If you can’t open the Sheet yourself, ask its owner to share it with you.";
+      case "rate_limited":
+      case "server_unavailable":
+        return saving ? "Google Sheets didn’t answer, so your change may not be saved yet." : "Google Sheets didn’t answer just now.";
+      case "held_export":
+        return msg || "This view can’t reach Google Sheets. Open the page in Claude.";
+      case "not_granted":
+      case "capability_disabled":
+      case "capability_removed":
+        return "This view can’t reach Google Sheets. Open the page in Claude.";
+      case "too_long":
+        return "The Sheet has room for " + MAX_ROWS + " rows and the roadmaps no longer fit. Remove some lines, or delete a finished roadmap, then try again.";
+      case "bad_reply":
+        return "Google Sheets sent back something this page couldn’t read.";
+      default:
+        return saving ? "Your change couldn’t be saved just now." : "The Sheet couldn’t be opened just now.";
+    }
+  }
+
+  function showProblem(text, label, fn) {
+    $("problemText").textContent = text;
+    var b = $("problemBtn");
+    b.hidden = !fn;
+    b.textContent = label || "Try again";
+    b.onclick = fn || null;
+    $("problem").hidden = false;
+  }
+  function hideProblem() { $("problem").hidden = true; }
+
+  function retract() {
+    S.base = null; S.local = null; S.loaded = false;
+    ui.ask = null; ui.confirm = null;
+    drawDialog();
+    render(true);
+  }
+
+  async function load() {
+    if (!S.mcp) return;
+    S.reading = true;
+    paintStatus();
+    try {
+      var m = parse(await readRemote());
+      S.base = m;
+      S.local = clone(m);
+      S.queue.forEach(function (op) { applyOp(S.local, op); });
+      S.loaded = true;
+      S.failed = false;
+      S.lastSync = Date.now();
+      hideProblem();
+      render(false);
+      startWatch();
+      maybeAsk();
+      synced();
+      if (S.queue.length) scheduleFlush(0);
+    } catch (err) {
+      if (isDenial(err && err.code)) retract();
+      showProblem(explain(err, false), "Try again", load);
+    }
+    S.reading = false;
+    paintStatus();
+  }
+
+  // How far down the Sheet has anything in it. An empty tick box reads as FALSE, which is not a line.
+  function usedRows(values) {
+    for (var i = values.length; i > 0; i--) {
+      var r = values[i - 1] || [];
+      for (var c = 0; c < r.length; c++) {
+        var v = r[c] == null ? "" : String(r[c]).trim();
+        if (v && !(c === 0 && /^false$/i.test(v))) return i;
+      }
+    }
+    return 0;
+  }
+
+  function scheduleFlush(ms) {
+    clearTimeout(S.timer);
+    S.timer = setTimeout(flush, ms);
+  }
+
+  // Save: read the Sheet as it is now, put the waiting changes on top, write it back.
+  async function flush() {
+    if (S.flushing || !S.queue.length || !S.mcp) return;
+    S.flushing = true;
+    paintStatus();
+    var sending = S.queue.slice();
+    try {
+      var values = await readRemote();
+      var m = parse(values);
+      sending.forEach(function (op) { applyOp(m, op); });
+      var rows = rowsOf(m);
+      var n = Math.min(MAX_ROWS, Math.max(rows.length, usedRows(values), 1));   // also blanks rows that are no longer used
+      while (rows.length < n) rows.push(blank());
+      await S.mcp.callTool(SERVER, "update_values",
+        { spreadsheetId: SHEET_ID, range: TAB + "!A1:M" + n, values: rows }, { cache: false });
+      S.queue.splice(0, sending.length);
+      S.base = m;
+      S.local = clone(m);
+      S.queue.forEach(function (op) { applyOp(S.local, op); });
+      S.loaded = true;
+      S.failed = false;
+      S.lastSync = Date.now();
+      S.quietUntil = Date.now() + 6000;
+      hideProblem();
+      render(false);
+      synced();
+    } catch (err) {
+      S.failed = true;
+      if (isDenial(err && err.code)) retract();
+      showProblem(explain(err, true), "Try again", function () { S.failed = false; hideProblem(); flush(); });
+    }
+    S.flushing = false;
+    paintStatus();
+    if (S.queue.length && !S.failed) scheduleFlush(400);
+  }
+
+  // Pick up changes made in the Sheet, or by someone else, while this is open.
+  function startWatch() {
+    if (S.unwatch || !S.mcp || typeof S.mcp.watchTool !== "function") return;
+    try {
+      S.unwatch = S.mcp.watchTool(SERVER, "get_values", READ_INPUT, onWatch, { refetchInterval: 60000 });
+    } catch (e) { S.unwatch = null; }
+  }
+  function onWatch(ev) {
+    if (!ev) return;
+    if (ev.type === "error") {
+      if (ev.error && isDenial(ev.error.code)) { retract(); showProblem(explain(ev.error, false), "Try again", load); paintStatus(); }
+      return;                                   // otherwise keep what is showing; Refresh still works
+    }
+    if (ev.type !== "data" || !S.loaded) return;
+    if (S.flushing || S.queue.length || Date.now() < S.quietUntil) return;
+    var stored = ev.result && ev.result.cache && ev.result.cache.storedAt;
+    if (stored && stored < S.lastSync) return;  // older than what is already showing
+    var values = extractValues(ev.result);
+    if (!values) return;
+    var m = parse(values);
+    S.lastSync = Date.now();
+    if (!same(m, S.base)) {
+      S.base = m;
+      S.local = clone(m);
+      render(false);
+      synced();
+    }
+    paintStatus();
+  }
+
+  /* ---------- Drawing ---------- */
+
+  function clock(ms) {
+    try { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+    catch (e) { return ""; }
+  }
+
+  function paintStatus() {
+    var t;
+    if (S.guest) {
+      if (S.dbState) t = "";
+      else if (!S.loaded) t = "Opening the shared roadmap…";
+      else if (!current()) t = "";
+      else {
+        var by = S.owners[current().id] || S.ownerName;
+        t = (by ? "Shared by " + by : "Shared with you") +
+          (canAddNow() === false ? " · you can look" : " · you can add lines and notes");
+      }
+      $("status").textContent = t;
+      return;
+    }
+    if (S.booted && !S.mcp) t = "Not connected to " + STORE;
+    else if (S.flushing || (S.queue.length && !S.failed)) t = "Saving to " + STORE + "…";
+    else if (S.failed) t = "Not saved yet";
+    else if (!S.loaded) t = $("problem").hidden ? (HOST ? "Opening your roadmaps…" : "Opening the Sheet…") : "";
+    else t = "In step with " + STORE + (S.lastSync ? " · " + clock(S.lastSync) : "");
+    $("status").textContent = t;
+    $("refreshBtn").classList.toggle("busy", !!S.mcp && (!!S.reading || S.flushing));   // the round arrow turns while it works
+  }
+
+  function checkSvg() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(ns, "polyline");
+    p.setAttribute("points", "3,8.5 6.5,12 13,4.5");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function inputEl(value, label, select) {
+    var i = el("input", "edit");
+    i.type = "text";
+    i.maxLength = MAX_TEXT;
+    i.value = value;
+    i.placeholder = label;
+    i.setAttribute("aria-label", label);
+    i.autocomplete = "off";
+    if (select) i.setAttribute("data-select", "1");
+    return i;
+  }
+
+  // A date or a time box with its label, for the three-dot menu and the pop-up.
+  function fieldEl(label, type, name, value, key) {
+    var l = el("label", "", label + " ");
+    var i = el("input", "field");
+    i.type = type;
+    i.value = value || "";
+    i.setAttribute("data-f", name);
+    if (key) i.setAttribute("data-key", key);
+    l.appendChild(i);
+    return l;
+  }
+
+  function current() { return S.local && ui.rm ? roadmapById(S.local, ui.rm) : null; }
+
+  function remember() {
+    try {
+      localStorage.setItem("roadmap-schedule.open", ui.rm || "");
+      localStorage.setItem("roadmap-schedule.list", ui.seg);
+    } catch (e) {}
+  }
+
+  // Which roadmap to show when none is chosen: one running today, else one still going, else the first.
+  function pickRoadmap() {
+    var m = S.local;
+    if (!m || (ui.rm && roadmapById(m, ui.rm))) return;
+    var t = today(), pick = null, i, r;
+    for (i = 0; i < m.roadmaps.length && !pick; i++) { r = m.roadmaps[i]; if (r.from <= t && t <= r.to) pick = r; }
+    for (i = 0; i < m.roadmaps.length && !pick; i++) { r = m.roadmaps[i]; if (phase(r, stats(r, t), t) !== "done") pick = r; }
+    if (!pick) pick = m.roadmaps[0] || null;
+    ui.rm = pick ? pick.id : null;
+  }
+
+  function part(cls, n, whole) {
+    var i = el("i", cls);
+    i.style.width = (whole ? 100 * n / whole : 0) + "%";
+    return i;
+  }
+
+  function sayPhase(x) {
+    if (x.ph === "soon") return "starts " + sayDay(x.rm.from);
+    if (x.ph === "running") return "ends " + sayDay(x.rm.to);
+    if (x.ph === "late") return "ended " + sayDay(x.rm.to) + ", " + plural(x.st.open, "line") + " to answer";
+    return x.st.total && x.st.done === x.st.total ? "every line done" : "ended " + sayDay(x.rm.to);
+  }
+
+  // The settings bar: the roadmaps still going, or the completed ones.
+  // "+ Another objective" in the settings bar: it adds to the roadmap that is open.
+  function drawSideGoal() {
+    var rm = current(), can = !S.guest && !!rm && rm.weeks.length > 0, has = false;
+    if (can) rm.weeks.forEach(function (w) { w.items.forEach(function (it) { if (it.goal) has = true; }); });
+    $("sideGoal").hidden = !can;
+    if (!can) { $("goalForm").hidden = true; $("goalMore").hidden = false; return; }
+    $("goalMore").textContent = has ? "+ Another objective" : "+ Set your objective";
+    $("goalLabel").textContent = has ? "Another objective" : "Objective";
+  }
+  function showGoalForm(on) {
+    $("goalForm").hidden = !on;
+    $("goalMore").hidden = !!on;
+    if (on) $("goalText").focus(); else $("goalText").value = "";
+  }
+  function addGoalFromSide() {
+    var rm = current(), v = clean($("goalText").value);
+    if (S.guest || !rm || !rm.weeks.length) return;
+    if (!v) { $("goalText").focus(); return; }
+    addItem(rm.weeks[rm.weeks.length - 1].id, v, true);
+    showGoalForm(false);
+    render(true);
+    toast("Objective added. It is the last line of the roadmap, in gold.");
+  }
+  function drawSide(m, t) {
+    var on = [], done = [];
+    if (m) m.roadmaps.forEach(function (rm) {
+      var st = stats(rm, t), ph = phase(rm, st, t);
+      (ph === "done" ? done : on).push({ rm: rm, st: st, ph: ph });
+    });
+    $("segOn").textContent = "Ongoing" + (m ? " (" + on.length + ")" : "");
+    $("segDone").textContent = "Completed" + (m ? " (" + done.length + ")" : "");
+    $("segOn").setAttribute("aria-selected", ui.seg === "done" ? "false" : "true");
+    $("segDone").setAttribute("aria-selected", ui.seg === "done" ? "true" : "false");
+    var ul = $("rlist"), list = ui.seg === "done" ? done : on;
+    ul.textContent = "";
+    drawSideGoal();
+    if (!m) return;
+    if (!list.length) {
+      ul.appendChild(el("li", "none", ui.seg === "done" ? "No completed roadmaps yet."
+        : S.guest ? "Nothing is shared here yet." : "No roadmaps going. Add one above."));
+      return;
+    }
+    list.forEach(function (x) {
+      var li = el("li"), b = btn("", null, "r:" + x.rm.id);
+      b.setAttribute("data-rm", x.rm.id);
+      if (x.rm.id === ui.rm) b.setAttribute("aria-current", "true");
+      b.appendChild(el("span", "rname", x.rm.name || "Untitled roadmap"));
+      var mini = el("span", "mini");
+      mini.appendChild(part("got", x.st.done, x.st.total));
+      mini.appendChild(part("miss", x.st.missed, x.st.total));
+      b.appendChild(mini);
+      b.appendChild(el("span", "rmeta", x.st.pct + "% · " + sayPhase(x)));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+
+  // One tab for each roadmap that today falls inside, plus the one that is open.
+  function drawTabs(m, t) {
+    var nav = $("tabs");
+    nav.textContent = "";
+    if (!m) return;
+    var rm = current();
+    var list = m.roadmaps.filter(function (r) { return r.from <= t && t <= r.to; });
+    if (rm && list.indexOf(rm) < 0) list.push(rm);
+    list.forEach(function (r) {
+      var b = btn("tab", r.name || "Untitled roadmap", "tab:" + r.id);
+      b.setAttribute("data-rm", r.id);
+      b.setAttribute("aria-selected", r === rm ? "true" : "false");
+      b.title = r.name;
+      nav.appendChild(b);
+    });
+  }
+
+  // The top of the box: the goal, the days it runs, and how far along it is.
+  function drawHead(t) {
+    var rm = current(), h = $("head");
+    h.textContent = "";
+    if (!rm) {
+      h.textContent = "Roadmap schedule";
+      $("span").textContent = "";
+      $("prog").hidden = true;
+      $("score").hidden = true;
+      ui.sc = null;
+      $("deleteBtn").hidden = true;
+      return;
+    }
+    if (ui.editId === rm.id) {
+      h.appendChild(inputEl(rm.name, "Name the goal for this time frame", true));
+    } else {
+      var s = el("span", "title", rm.name || (S.guest ? "Untitled roadmap" : "Click to name the goal for this time frame"));
+      if (!S.guest) {
+        s.tabIndex = 0;
+        s.setAttribute("role", "button");
+        s.setAttribute("data-key", "h:" + rm.id);
+        s.title = "Click to change the title";
+      }
+      h.appendChild(s);
+    }
+    var where;
+    if (t < rm.from) where = "starts in " + plural(daysBetween(t, rm.from), "day");
+    else if (t > rm.to) where = "ended";
+    else {
+      var at = 0, left = daysBetween(t, rm.to);
+      rm.weeks.forEach(function (w, i) { if (w.from <= t && t <= w.to) at = i + 1; });
+      where = (at && rm.weeks.length > 1 ? "week " + at + " of " + rm.weeks.length + ", " : "") +
+        (left ? plural(left, "day") + " left" : "last day");
+    }
+    $("span").textContent = sayDayYear(rm.from) + " to " + sayDayYear(rm.to) + " · " + where;
+
+    // Two trackers, kept apart: how many lines are done, and the score.
+    var st = stats(rm, t), sc = score(rm, t), p = $("progText"), left = st.total - st.done;
+    ui.sc = sc;
+    $("prog").hidden = false;
+    $("score").hidden = false;
+    $("scoreNum").textContent = points(sc.sum);
+    $("score").setAttribute("aria-label", "Score " + points(sc.sum));
+    p.hidden = !!st.total;
+    $("track").hidden = !st.total;
+    $("barGot").style.width = (st.total ? 100 * st.done / st.total : 0) + "%";
+    $("barMiss").style.width = (st.total ? 100 * st.missed / st.total : 0) + "%";
+    $("bar").setAttribute("aria-label", st.done + " of " + st.total + " lines completed, " + st.missed + " missed");
+    function num(id, n, words) {
+      var host = $(id);
+      host.textContent = "";
+      host.appendChild(el("b", "", String(n)));
+      host.appendChild(document.createTextNode(words));
+    }
+    if (!S.guest && S.report && typeof S.report.progress === "function") {       // the progress report's top line
+      try {
+        S.report.progress(rm.id, st.done + " of " + st.total + " completed (" + st.pct + "%)" + (st.missed ? " · " + st.missed + " missed" : "") +
+          " · Score " + points(sc.sum) + " · " + where.charAt(0).toUpperCase() + where.slice(1));
+      } catch (e) {}
+    }
+    num("numDone", st.done, "completed · " + st.pct + "%");
+    num("numLeft", left, "not completed · " + (100 - st.pct) + "%" + (st.missed ? " · " + st.missed + " missed" : ""));
+    p.textContent = st.total ? "" : S.guest && canAddNow() === false ? "No lines yet." : "No lines yet. Add one with the + on any week below.";
+    $("deleteBtn").hidden = S.guest || rm.id === MAIN;
+  }
+
+  function removeBtn(label, id, key) {
+    var b = btn("ico del", "×", "d:" + (key || id));
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+
+  // The notes under a line. They belong to that line alone: a repeating line's copies each have their own.
+  function notesEl(it, open) {
+    var ul = el("ul", "notes");
+    function one(nt, own) {
+      var li = el("li", "note"), key = nt.id + (own ? "" : ":" + it.id);
+      li.setAttribute("data-id", nt.id);
+      if (S.guest) { li.appendChild(el("span", "ntxt", nt.text)); ul.appendChild(li); return; }   // to read, not to change
+      if (ui.editId === nt.id && (ui.editAt ? ui.editAt === it.id : own)) {
+        li.appendChild(inputEl(nt.text, "Change the note", true));
+      } else {
+        var t = el("span", "ntxt", nt.text);
+        t.tabIndex = 0;
+        t.setAttribute("role", "button");
+        t.setAttribute("aria-label", "Note: " + nt.text + ". Press Enter to change it.");
+        t.setAttribute("data-key", "n:" + key);
+        li.appendChild(t);
+        li.appendChild(removeBtn("Remove note: " + nt.text, nt.id, key));
+      }
+      ul.appendChild(li);
+    }
+    // Sub-objectives come first: each is a circle to tick, added and reworded the way a note is.
+    (it.subs || []).forEach(function (sb) {
+      var li = el("li", "note sub" + (sb.done ? " done" : ""));
+      li.setAttribute("data-id", sb.id);
+      var dot = S.guest ? el("span", "subdot") : btn("subdot", null, "sd:" + sb.id);
+      dot.setAttribute("role", "checkbox");
+      dot.setAttribute("aria-checked", sb.done ? "true" : "false");
+      dot.setAttribute("aria-label", "Done: " + sb.text);
+      if (S.guest) dot.setAttribute("aria-disabled", "true");
+      dot.appendChild(el("i"));
+      li.appendChild(dot);
+      if (S.guest) {
+        li.appendChild(el("span", "ntxt", sb.text));
+      } else if (ui.editId === sb.id) {
+        li.appendChild(inputEl(sb.text, "Change the sub-objective", true));
+      } else {
+        var st = el("span", "ntxt", sb.text);
+        st.tabIndex = 0;
+        st.setAttribute("role", "button");
+        st.setAttribute("aria-label", "Sub-objective: " + sb.text + ". Press Enter to change it.");
+        st.setAttribute("data-key", "n:" + sb.id);
+        li.appendChild(st);
+        li.appendChild(removeBtn("Remove sub-objective: " + sb.text, sb.id));
+      }
+      ul.appendChild(li);
+    });
+    var adding = ui.adding && ui.adding.parent === it.id ? ui.adding.kind : "";
+    // Its own row, under the sub-objectives and above every note. Only while the line is clicked open.
+    if (open && !S.guest) {
+      var more = el("li", "addsub");
+      if (adding === "sub") more.appendChild(inputEl("", "Type a sub-objective, then press Enter", false));
+      else more.appendChild(btn("subbtn", "+ Add a sub-objective", "as:" + it.id));
+      ul.appendChild(more);
+    }
+    it.notes.forEach(function (nt) { one(nt, true); });
+    addsFor("note", it.id).forEach(function (a) { ul.appendChild(guestNoteEl(a)); });
+    if (!open) return ul;                       // the notes stay; the row for a new one is put away
+    var add = el("li", "addnote");
+    if (adding === "note") {
+      add.appendChild(inputEl("", "Type a note, then press Enter", false));
+    } else {
+      add.appendChild(btn("addbtn", "+ Add a note", "an:" + it.id));
+    }
+    var shut = btn("ico shut", "×", "x:" + it.id);
+    shut.setAttribute("aria-label", "Put away the Add a note row of: " + it.text);
+    shut.title = "Put this row away";
+    add.appendChild(shut);
+    ul.appendChild(add);
+    return ul;
+  }
+
+  // The circles: as many as were asked for, ticked one at a time. They take the
+  // place of the line's box: three to a column, then another column.
+  function ringsEl(it) {
+    var d = el("div", "rings" + (it.count < 3 ? " few" + it.count : ""));
+    d.setAttribute("role", "group");
+    d.setAttribute("aria-label", it.ticks + " of " + it.count + " circles ticked for: " + it.text);
+    d.title = it.ticks + " of " + it.count + " ticked";
+    for (var k = 0; k < it.count; k++) {
+      var b = btn("ring", null, "o:" + it.id + ":" + k);
+      b.setAttribute("role", "checkbox");
+      b.setAttribute("aria-checked", k < it.ticks ? "true" : "false");
+      b.setAttribute("aria-label", "Circle " + (k + 1) + " of " + it.count);
+      b.appendChild(el("i"));
+      d.appendChild(b);
+    }
+    return d;
+  }
+
+  // The three-dot menu: when the line is for, whether it repeats, how many circles.
+  function planEl(it, rm) {
+    var d = ui.draft, p = el("div", "plan"), k = ":" + it.id;
+    p.setAttribute("data-plan", it.id);
+    p.appendChild(el("h3", "", "When"));
+    var modes = el("div", "modes");
+    [["none", "No date"], ["day", "On a day"], ["span", "A time frame"], ["weekly", "Every week"]].forEach(function (x) {
+      var b = btn("chip", x[1], "pm:" + x[0] + k);
+      b.setAttribute("data-mode", x[0]);
+      b.setAttribute("aria-pressed", d.mode === x[0] ? "true" : "false");
+      modes.appendChild(b);
+    });
+    p.appendChild(modes);
+
+    var fields = el("div", "fields"), f;
+    function dated(label, name, value) {
+      f = fieldEl(label, "date", name, value, "pf:" + name + k);
+      f.lastChild.min = rm.from;
+      f.lastChild.max = rm.to;
+      fields.appendChild(f);
+    }
+    if (d.mode === "day") {
+      dated("Day", "day", d.day);
+      fields.appendChild(fieldEl("Time (if any)", "time", "time", d.time, "pf:time" + k));
+    } else if (d.mode === "span") {
+      dated("From", "from", d.from);
+      fields.appendChild(fieldEl("Time (if any)", "time", "fromTime", d.fromTime, "pf:fromTime" + k));
+      dated("To", "to", d.to);
+      fields.appendChild(fieldEl("Time (if any)", "time", "toTime", d.toTime, "pf:toTime" + k));
+    } else if (d.mode === "weekly") {
+      var days = el("div", "days");
+      days.setAttribute("role", "group");
+      days.setAttribute("aria-label", "Days of the week");
+      WEEK_ORDER.forEach(function (n) {
+        var b = btn("chip", DOW[n], "pd:" + n + k);
+        b.setAttribute("data-day", String(n));
+        b.setAttribute("aria-pressed", d.days.indexOf(n) >= 0 ? "true" : "false");
+        b.setAttribute("aria-label", DOW_LONG[n]);
+        days.appendChild(b);
+      });
+      p.appendChild(days);
+      fields.appendChild(fieldEl("Time (if any)", "time", "time", d.time, "pf:time" + k));
+      // For how many weeks in all, counted from the first week the line is in. Every copy of the
+      // line shows this same number. The most is every week left from there, the short last one too.
+      var wi = -1, n, lab = el("label", "", "For "), sel = el("select", "field"), ser = seriesOf(it);
+      rm.weeks.forEach(function (w, i) {
+        if (wi < 0 && (w.items.indexOf(it) >= 0 || w.items.some(function (x) { return inSeries(x, ser); }))) wi = i;
+      });
+      if (wi < 0) wi = 0;
+      var most = rm.weeks.length - wi;
+      n = most;
+      if (d.until) {
+        n = 0;
+        rm.weeks.forEach(function (w, i) { if (i >= wi && w.from <= d.until) n++; });
+        n = Math.max(1, n);
+      }
+      sel.setAttribute("data-f", "weeks");
+      sel.setAttribute("data-key", "pf:weeks" + k);
+      for (var q = 1; q <= most; q++) {
+        var o = el("option", "", plural(q, "week") + (q === most && most > 1 ? " (to the end)" : ""));
+        o.value = String(q);
+        if (q === n) o.selected = true;
+        sel.appendChild(o);
+      }
+      lab.appendChild(sel);
+      fields.appendChild(lab);
+    }
+    if (fields.firstChild) p.appendChild(fields);
+    if (d.mode === "weekly") {
+      // Sub-objectives are the same on every week of a repeat. This box gives each week its own.
+      var own = el("label", "check"), box = el("input");
+      box.type = "checkbox";
+      box.checked = !!d.local;
+      box.setAttribute("data-f", "local");
+      box.setAttribute("data-key", "pf:local" + k);
+      own.appendChild(box);
+      own.appendChild(el("span", "", "Each week sets its own sub-objectives"));
+      p.appendChild(own);
+      // Notes are each week's own. With this box unticked, a note shows on every week of the repeat.
+      var ownN = el("label", "check"), boxN = el("input");
+      boxN.type = "checkbox";
+      boxN.checked = !d.allNotes;
+      boxN.setAttribute("data-f", "ownNotes");
+      boxN.setAttribute("data-key", "pf:ownNotes" + k);
+      ownN.appendChild(boxN);
+      ownN.appendChild(el("span", "", "Each week sets its own notes"));
+      p.appendChild(ownN);
+    }
+    if (d.mode === "weekly") p.appendChild(el("p", "tip", "This line shows in its first week and the weeks after it, for as many weeks as you pick in all. Each week has its own copy to tick, with its own points. This menu is the same on every copy: change it here and every week follows. Pick the days if it has set days."));
+    var warn = el("p", "tip warn", d.warn || "");
+    warn.setAttribute("data-warn", "1");
+    warn.hidden = !d.warn;
+    p.appendChild(warn);
+
+    p.appendChild(el("h3", "", "Circles to tick"));
+    var step = el("div", "stepper");
+    var less = btn("round", "−", "ps:-1" + k), more = btn("round", "+", "ps:1" + k);
+    less.setAttribute("data-step", "-1");
+    less.setAttribute("aria-label", "One circle fewer");
+    less.disabled = it.count <= 0;
+    more.setAttribute("data-step", "1");
+    more.setAttribute("aria-label", "One circle more");
+    more.disabled = it.count >= MAX_DOTS;
+    step.appendChild(less);
+    step.appendChild(el("span", "n", String(it.count)));
+    step.appendChild(more);
+    p.appendChild(step);
+    p.appendChild(el("p", "tip", it.count
+      ? "Tick all " + it.count + " to finish the line. They stand in place of the line’s box."
+      : "For a line that takes several goes in a week. Tick every circle to finish the line."));
+
+    var ends = el("div", "ends");
+    var rem = btn("linkbtn", "Remove this line", "pa:remove" + k);
+    rem.setAttribute("data-act", "remove");
+    var ok = btn("chip solid", "Done", "pa:close" + k);
+    ok.setAttribute("data-act", "close");
+    ends.appendChild(rem);
+    ends.appendChild(ok);
+    p.appendChild(ends);
+    return p;
+  }
+
+  function itemEl(it, rm, isNow, w) {
+    var open = !!ui.open[it.id] && !(S.guest && canAddNow() === false), menu = ui.menu === it.id && !!ui.draft;
+    var li = el("li", "item" + (it.done ? " done" : "") + (it.goal ? " goal" : ""));
+    var left = it.goal && !it.done ? othersLeft(rm) : 0;      // an objective waits for this many lines
+    li.setAttribute("data-id", it.id);
+    var row = el("div", "row");
+    var grip = el("span", "grip");
+    grip.setAttribute("aria-hidden", "true");
+    row.appendChild(grip);
+    if (it.count) {
+      var rings = ringsEl(it);                  // circles stand in for the box
+      if (S.guest) Array.prototype.forEach.call(rings.querySelectorAll("button"), function (b) { b.disabled = true; });
+      row.appendChild(rings);
+    } else {
+      var tick = S.guest ? el("span", "tick") : btn("tick", null, "c:" + it.id);
+      tick.setAttribute("role", "checkbox");
+      tick.setAttribute("aria-checked", it.done ? "true" : "false");
+      tick.setAttribute("aria-label", "Done: " + it.text);
+      if (S.guest) tick.setAttribute("aria-disabled", "true");
+      if (left) {
+        tick.classList.add("locked");
+        tick.setAttribute("aria-disabled", "true");
+        tick.title = "Finish every other line first";
+      }
+      tick.appendChild(checkSvg());
+      row.appendChild(tick);
+    }
+    if (ui.editId === it.id) {
+      row.appendChild(inputEl(it.text, "Change the words", true));
+    } else {
+      var body = el("div", "body");
+      var t = el("span", "txt", it.text);
+      t.tabIndex = 0;
+      t.setAttribute("role", "button");
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+      t.setAttribute("data-key", "t:" + it.id);
+      body.appendChild(t);
+      if (it.goal) body.appendChild(el("span", "when", "Objective" + (left ? " · " + plural(left, "line") + " to finish first" : "")));
+      else if (it.plan) {
+        var step = seriesStep(rm, w, it), place = seriesPlace(rm, w, it);
+        var when = el("span", "when" + (step || place ? " stepped" : ""));
+        if (step) when.appendChild(el("b", "step", step));      // Start, Continue or Finish, in gold
+        if (place) when.appendChild(el("b", "step", place));    // "Week 2 of 5", in the same gold
+        when.appendChild(el("span", "wtxt", step || place ? sayPlan(it.plan) : sayWhen(rm, w, it)));
+        body.appendChild(when);
+      }
+      row.appendChild(body);
+      if (it.done && it.doneAt) {
+        var s = el("span", "stamp", sayStamp(it.doneAt));
+        s.title = "Finished";
+        row.appendChild(s);
+      } else if (it.missed) {
+        row.appendChild(el("span", "stamp miss", "Missed"));
+      }
+      if (!S.guest && it.goal) {
+        row.appendChild(removeBtn("Remove the objective: " + it.text, it.id));
+      } else if (!S.guest) {
+        var more = btn("ico more", "⋯", "m:" + it.id);
+        more.setAttribute("aria-label", "Parameters for: " + it.text);
+        more.setAttribute("aria-expanded", menu ? "true" : "false");
+        row.appendChild(more);
+      }
+    }
+    li.appendChild(row);
+    if (menu && !it.goal) li.appendChild(planEl(it, rm));
+    if (open || it.notes.length || (it.subs || []).length || addsFor("note", it.id).length) li.appendChild(notesEl(it, open));
+    return li;
+  }
+
+  // A line someone with a shared copy added. It is not one of the owner's lines until it is kept.
+  function guestLineEl(a) {
+    var open = S.guest && canAddNow() !== false && !!ui.open[a.id];
+    var li = el("li", "gitem");
+    li.setAttribute("data-id", a.id);
+    var row = el("div", "row"), pad = el("span", "gpad"), body = el("div", "body"), t = el("span", "gtxt", a.text);
+    pad.setAttribute("aria-hidden", "true");
+    row.appendChild(pad);
+    if (S.guest && canAddNow() !== false) {
+      t.tabIndex = 0;
+      t.setAttribute("role", "button");
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+      t.setAttribute("data-key", "t:" + a.id);
+    }
+    body.appendChild(t);
+    body.appendChild(el("span", "when", "Added by " + (a.name || "a guest") + (S.guest ? " · waiting for the owner" : "")));
+    row.appendChild(body);
+    if (!S.guest) {
+      var keep = btn("gact keep", "Keep", "gk:" + a.id), drop = btn("gact", "Delete", "gd:" + a.id);
+      keep.setAttribute("data-keep", a.id);
+      keep.setAttribute("aria-label", "Keep the line: " + a.text);
+      drop.setAttribute("data-drop", a.id);
+      drop.setAttribute("aria-label", "Delete the line: " + a.text);
+      row.appendChild(keep);
+      row.appendChild(drop);
+    }
+    li.appendChild(row);
+    if (open || addsFor("note", a.id).length) li.appendChild(notesEl({ id: a.id, text: a.text, notes: [] }, open));
+    return li;
+  }
+
+  // A note someone with a shared copy added: green, and only the owner can take it away.
+  function guestNoteEl(a) {
+    var li = el("li", "note gnote");
+    li.appendChild(el("span", "gwords", a.text));
+    if (a.name) li.appendChild(el("span", "gwho", a.name));
+    if (!S.guest) {
+      var x = btn("ico gx", "×", "gx:" + a.id);
+      x.setAttribute("data-drop", a.id);
+      x.setAttribute("aria-label", "Delete the note: " + a.text);
+      li.appendChild(x);
+    }
+    return li;
+  }
+
+  function weekEl(w, rm, isNow) {
+    var sec = el("section", "week" + (isNow ? " now" : ""));
+    var h = el("h2");
+    h.appendChild(el("span", "", sayWeek(w)));
+    if (isNow) h.appendChild(el("span", "pill", "This week"));
+    var plus = btn("addw", "+", "aw:" + w.id);
+    plus.setAttribute("data-week", w.id);
+    plus.setAttribute("aria-label", "Add a line to " + sayWeek(w));
+    plus.title = "Add a line to this week";
+    if (!(S.guest && canAddNow() === false)) h.appendChild(plus);
+    sec.appendChild(h);
+    var ul = el("ul", "items");
+    ul.setAttribute("data-week", w.id);
+    var isLast = rm.weeks[rm.weeks.length - 1] === w, goals = 0;
+    w.items.forEach(function (it) { if (it.goal) goals++; else ul.appendChild(itemEl(it, rm, isNow, w)); });
+    addsFor("item", w.id).forEach(function (a) {             // what guests added, under the owner's own lines
+      if (a.rm === rm.id && !findItem(S.local, a.id)) ul.appendChild(guestLineEl(a));
+    });
+    if (ui.adding && ui.adding.kind === "item" && ui.adding.week === w.id) {
+      var adder = el("li", "adder"), wrap = el("div", "addrow");
+      wrap.appendChild(inputEl("", "Type the new line, then press Enter", false));
+      adder.appendChild(wrap);
+      ul.appendChild(adder);
+    }
+    w.items.forEach(function (it) { if (it.goal) ul.appendChild(itemEl(it, rm, isNow, w)); });   // gold, and always last
+    if (isLast && !S.guest && !goals) {         // a roadmap without an objective asks for it; another one is added in the settings bar
+      var ask = el("li", "goaladd");
+      if (ui.adding && ui.adding.kind === "goal" && ui.adding.week === w.id) {
+        var gwrap = el("div", "addrow");
+        gwrap.appendChild(inputEl("", "Type your objective, then press Enter", false));
+        ask.appendChild(gwrap);
+      } else {
+        var gb = btn("goalbtn", "+ Set your objective", "ag:" + w.id);
+        gb.setAttribute("data-goal", w.id);
+        ask.appendChild(gb);
+      }
+      ul.appendChild(ask);
+    }
+    sec.appendChild(ul);
+    return sec;
+  }
+
+  function drawWeeks(t) {
+    var host = $("weeks"), m = S.local, rm = current();
+    host.textContent = "";
+    if (!m) {
+      if (!S.loaded && $("problem").hidden) host.appendChild(el("p", "empty", S.guest ? "Opening the shared roadmap…" : HOST ? "Opening your roadmaps…" : "Opening the Sheet…"));
+    } else if (!rm) {
+      host.appendChild(el("p", "empty", S.guest
+        ? (HOST ? "Nothing has been shared with you here yet. When someone shares a roadmap, open the link they send you, or press Open one shared with you."
+          : "Nothing has been shared with you here yet.")
+        : "There are no roadmaps yet. Add one with “New roadmap”."));
+    } else if (!rm.weeks.length) {
+      host.appendChild(el("p", "empty", "This roadmap has no weeks in the Sheet."));
+    } else {
+      rm.weeks.forEach(function (w) { host.appendChild(weekEl(w, rm, w.from <= t && t <= w.to)); });
+    }
+    var slot = $("reportSlot"), rep = rm ? reportEl(rm) : null;
+    slot.textContent = "";
+    if (rep) slot.appendChild(rep);
+    slot.hidden = !rep;
+    if (S.guest && HOST) {
+      $("hint").hidden = !rm;                       // nothing to explain until a roadmap is open
+      $("hint").textContent = canAddNow() === false ? "You can look at this roadmap. You have not been set up to add to it."
+        : "Press the + on a week to add a line. Click a line to add a note. What you add shows in stripes and in green.";
+    }
+  }
+
+  // The progress report: a bar at the very bottom of a roadmap. A press opens its Google Doc, where the
+  // notes and the progress are written as they happen. The owner's first press makes the Doc, named
+  // after the roadmap. The people a roadmap is shared with open the same Doc, once there is one.
+  function reportEl(rm) {
+    if (!S.report) return null;
+    var st = null;
+    try { st = S.report.state(rm.id); } catch (e) { st = null; }
+    if (!st || (S.guest && !st.ready)) return null;
+    var bar = btn("reportbar", "Progress report", "rp:open");
+    bar.disabled = !!ui.reportBusy;
+    bar.addEventListener("click", function () {
+      if (ui.reportBusy) return;
+      if (st.ready) { window.open(st.url, "_blank", "noopener"); return; }
+      // The new tab is opened now, while the press still counts, and is sent to the Doc once it exists.
+      var tab = null;
+      try { tab = window.open("", "_blank"); } catch (e) { tab = null; }
+      if (tab) { try { tab.document.title = "Progress report"; tab.document.body.textContent = "Making your progress report…"; } catch (e) {} }
+      ui.reportBusy = true;
+      render(true);
+      Promise.resolve(S.report.setUp(rm.id, rm.name)).then(function (url) {
+        ui.reportBusy = false;
+        if (tab && !tab.closed) { try { tab.opener = null; } catch (e) {} tab.location.replace(url); }
+        else toast("Your progress report is ready. Press the bar again to open it.");
+        render(true);
+      }, function () {
+        ui.reportBusy = false;
+        if (tab) { try { tab.close(); } catch (e) {} }
+        toast("The progress report could not be made just now. Try again.");
+        render(true);
+      });
+    });
+    return bar;
+  }
+
+  // A date or time box in the three-dot menu is in use: leave it alone.
+  function busyTyping() {
+    var a = document.activeElement;
+    return !!(a && a.tagName === "INPUT" && a.closest && a.closest(".plan"));
+  }
+
+  // force: the person just did something, so redraw now. Otherwise wait until
+  // they have finished typing or dragging.
+  function render(force) {
+    if (D || (!force && (ui.editId || ui.adding || busyTyping()))) { ui.stale = true; return; }
+    ui.stale = false;
+    ui.rendering = true;
+    var active = document.activeElement;
+    var key = ui.focusKey || (active && active.getAttribute ? active.getAttribute("data-key") : null);
+    ui.focusKey = null;
+    var m = S.local, t = today();
+    S.day = t;
+    pickRoadmap();
+    if (ui.menu) {
+      var f = m ? findItem(m, ui.menu) : null;
+      if (!f || f.rm.id !== ui.rm || !ui.draft) { ui.menu = null; ui.draft = null; }
+    }
+    drawSide(m, t);
+    drawNames();
+    drawShare();
+    drawTabs(m, t);
+    drawHead(t);
+    drawWeeks(t);
+    var input = document.querySelector(".main input.edit");
+    if (input) {
+      input.focus();
+      if (input.getAttribute("data-select")) input.select();
+    } else if (key) {
+      var all = document.querySelectorAll(".app [data-key]");
+      for (var i = 0; i < all.length; i++) if (all[i].getAttribute("data-key") === key) { all[i].focus(); break; }
+    }
+    ui.rendering = false;
+  }
+
+  // Redraw after a click has finished, so the click is not lost.
+  function softRender() {
+    if (S.pointerDown) ui.stale = true; else render(true);
+  }
+  function afterPointer() {
+    if (ui.stale) setTimeout(function () { if (ui.stale && !D) render(true); }, 0);
+  }
+
+  function toast(text, label, fn) {
+    clearTimeout(ui.toastT);
+    $("toastText").textContent = text;
+    var b = $("toastBtn");
+    b.hidden = !fn;
+    b.textContent = label || "Undo";
+    ui.toastFn = fn || null;
+    $("toast").hidden = false;
+    ui.toastT = setTimeout(function () { $("toast").hidden = true; ui.toastFn = null; }, 8000);
+  }
+
+  /* ---------- The pop-up window ---------- */
+
+  function pbtn(cls, text, act) {
+    var b = btn("pbtn" + (cls ? " " + cls : ""), text);
+    b.setAttribute("data-act", act);
+    return b;
+  }
+
+  function drawDialog() {
+    var veil = $("veil"), d = $("dialog");
+    d.textContent = "";
+    if (!S.local || (!ui.ask && !ui.confirm)) { ui.ask = null; ui.confirm = null; veil.hidden = true; return; }
+    var h = el("h2");
+    h.id = "dlgTitle";
+    d.appendChild(h);
+    var acts = el("div", "acts");
+    if (ui.confirm) {
+      var rm = roadmapById(S.local, ui.confirm.rid);
+      h.textContent = "Delete this roadmap?";
+      d.appendChild(el("p", "", "“" + (rm ? rm.name : "") + "” and all of its lines and notes will be taken out of this app" +
+        (HOST ? ". Its file goes to the trash in your Google Drive." : " and out of the Sheet.")));
+      acts.appendChild(pbtn("", "Keep it", "keep"));
+      acts.appendChild(pbtn("warn", "Delete it", "delete"));
+    } else {
+      var t = today(), shown = 0, answered = 0, ul = el("ul", "asks");
+      ui.ask.rows.forEach(function (row, i) {
+        var f = findItem(S.local, row.id);
+        if (!f || f.it.done) return;
+        shown++;
+        if (row.ans) answered++;
+        var li = el("li");
+        li.appendChild(el("span", "wk", "Was due by " + sayDay(f.w.to)));
+        li.appendChild(el("span", "what", f.it.text + (f.it.count ? " (" + f.it.ticks + " of " + f.it.count + " circles ticked)" : "")));
+        var yn = el("div", "yn");
+        [["yes", "I finished it"], ["no", "I haven’t"]].forEach(function (x) {
+          var b = btn("chip", x[1]);
+          b.setAttribute("data-ans", x[0]);
+          b.setAttribute("data-row", String(i));
+          b.setAttribute("aria-pressed", row.ans === x[0] ? "true" : "false");
+          yn.appendChild(b);
+        });
+        li.appendChild(yn);
+        if (row.ans === "yes") {
+          var fields = el("div", "fields");
+          var a = fieldEl("Finished on", "date", "date", row.date), b2 = fieldEl("At what time", "time", "time", row.time);
+          a.lastChild.max = t;
+          a.lastChild.setAttribute("data-row", String(i));
+          b2.lastChild.setAttribute("data-row", String(i));
+          fields.appendChild(a);
+          fields.appendChild(b2);
+          li.appendChild(fields);
+        }
+        ul.appendChild(li);
+      });
+      if (!shown) { ui.ask = null; veil.hidden = true; d.textContent = ""; return; }
+      h.textContent = "Did you finish " + (shown === 1 ? "this" : "these") + "?";
+      d.appendChild(el("p", "", "The deadline has passed for " + (shown === 1 ? "this line" : "these lines") +
+        ". Say whether you finished, and when."));
+      d.appendChild(ul);
+      acts.appendChild(pbtn("", "Ask me later", "later"));
+      var save = pbtn("solid", "Save my answers", "save");
+      save.disabled = !answered;
+      acts.appendChild(save);
+    }
+    d.appendChild(acts);
+    veil.hidden = false;
+  }
+
+  // When a roadmap is opened: ask about lines whose week has ended and that are not ticked.
+  function maybeAsk() {
+    var rm = current();
+    if (S.guest || !rm || ui.ask || ui.confirm || ui.asked[rm.id]) return;
+    var late = stats(rm, today()).late;
+    if (!late.length) return;
+    ui.asked[rm.id] = true;
+    ui.ask = { rid: rm.id, rows: late.map(function (x) { return { id: x.it.id, ans: "", date: x.w.to, time: "" }; }) };
+    drawDialog();
+    var first = $("dialog").querySelector("button");
+    if (first) first.focus();
+  }
+
+  function saveAnswers() {
+    var rows = ui.ask ? ui.ask.rows : [], t = today();
+    ui.ask = null;
+    rows.forEach(function (row) {
+      if (row.ans === "yes") {
+        var d = isIso(row.date) && row.date <= t ? row.date : t;
+        act({ t: "done", id: row.id, v: true, at: d + (isTime(row.time) ? "T" + row.time : "") });
+      } else if (row.ans === "no") {
+        act({ t: "missed", id: row.id, v: true });
+      }
+    });
+    drawDialog();
+    render(true);
+  }
+
+  /* ---------- What the person can do ---------- */
+
+  function openSide(on) { $("side").classList.toggle("open", !!on); }
+  function isWide() { return window.matchMedia("(min-width: 1000px)").matches; }
+  function hideSide(off) {
+    $("app").classList.toggle("noside", !!off);
+    $("menuBtn").setAttribute("aria-expanded", String(!off));
+  }
+  function toggleSide() {
+    if (!isWide()) { openSide(!$("side").classList.contains("open")); return; }
+    var off = !$("app").classList.contains("noside");
+    hideSide(off);
+    try { localStorage.setItem("roadmap-schedule.side", off ? "hidden" : "shown"); } catch (e) {}
+  }
+
+  function openRoadmap(id) {
+    if (!S.local || !roadmapById(S.local, id)) return;
+    var changed = ui.rm !== id;
+    ui.rm = id;
+    ui.menu = null; ui.draft = null; ui.editId = null; ui.adding = null;
+    openSide(false);
+    remember();
+    render(true);
+    if (changed) window.scrollTo(0, 0);
+    maybeAsk();
+  }
+
+  function toggleDone(id) {
+    var f = findItem(S.local, id);
+    if (!f) return;
+    if (f.it.count) return;                     // the circles decide
+    if (f.it.goal && !f.it.done) {
+      var left = othersLeft(f.rm);
+      if (left) { toast("Finish every other line first. " + plural(left, "line") + " to go."); return; }
+    }
+    var v = !f.it.done;
+    act({ t: "done", id: id, v: v, at: v ? nowStamp() : "" });
+    if (v) ui.open[id] = true;                  // ticking a line opens its notes
+    render(true);
+  }
+
+  function tickDot(id, k) {
+    var f = findItem(S.local, id);
+    if (!f || !f.it.count) return;
+    act({ t: "ticks", id: id, v: k < f.it.ticks ? f.it.ticks - 1 : f.it.ticks + 1, at: nowStamp() });
+    render(true);
+  }
+
+  function toggleOpen(id) {
+    if (ui.open[id]) delete ui.open[id]; else ui.open[id] = true;
+    if (ui.adding && (ui.adding.kind === "note" || ui.adding.kind === "sub") && ui.adding.parent === id) ui.adding = null;
+    render(true);
+  }
+
+  function hasRoom(extra) {
+    var n;
+    try { n = rowsOf(S.local).length; } catch (e) { n = MAX_ROWS; }
+    if (n + extra <= MAX_ROWS) return true;
+    toast("The Sheet is full. Remove some lines, or delete a finished roadmap, first.");
+    return false;
+  }
+
+  function newLine(text, goal) {
+    var it = { id: newId("i"), text: text, done: false, doneAt: "", missed: false, plan: null, count: 0, ticks: 0, notes: [], subs: [] };
+    if (goal) it.goal = true;
+    return it;
+  }
+  function addItem(weekId, text, goal) {
+    if (!hasRoom(1)) return;
+    act({ t: "addItem", week: weekId, after: AT_END, item: newLine(text, goal) });
+  }
+  function addNote(parentId, text) {
+    var f = findItem(S.local, parentId), all = !!f && sharedNotes(f.it);
+    if (!hasRoom(all ? noteHosts(f.rm, f.it).length : 1)) return;
+    var id = newId("n"), note = { id: id, text: text };
+    if (all) note.key = id;                     // the same note under every week of the repeat
+    act({ t: "addNote", parent: parentId, after: AT_END, note: note });
+  }
+
+  function addSub(parentId, text) {
+    var f = findItem(S.local, parentId);
+    if (!f || !hasRoom(subHosts(f.rm, f.it).length)) return;
+    var id = newId("u");
+    act({ t: "addSub", parent: parentId, after: AT_END, sub: { id: id, text: text, done: false, key: id } });
+  }
+  // Ticking every sub-objective does not tick the line: that stays the person's own click.
+  function toggleSub(id) {
+    var g = findSub(S.local, id);
+    if (!g) return;
+    act({ t: "sub", id: id, v: !g.sb.done });
+    ui.focusKey = "sd:" + id;
+    render(true);
+  }
+
+  function removeLine(id) {
+    var f = findItem(S.local, id), undo;
+    if (f) {
+      var item = clone(f.it), weekId = f.w.id, before = f.i > 0 ? f.w.items[f.i - 1].id : null;
+      undo = function () { act({ t: "addItem", week: weekId, after: before, item: item }); render(true); };
+      act({ t: "del", id: id });
+      toast(item.goal ? "Objective removed." : "Line removed.", "Undo", undo);
+    } else if (findSub(S.local, id)) {
+      var sg = findSub(S.local, id), was = clone(sg.sb), host = sg.it.id, ahead = sg.i > 0 ? sg.it.subs[sg.i - 1].id : null;
+      undo = function () {
+        act({ t: "addSub", parent: host, after: ahead, sub: was });
+        if (was.done) act({ t: "sub", id: was.id, v: true });
+        render(true);
+      };
+      act({ t: "del", id: id });
+      toast("Sub-objective removed.", "Undo", undo);
+    } else {
+      var g = findNote(S.local, id);
+      if (!g) return;
+      var note = clone(g.nt), parent = g.it.id, prev = g.i > 0 ? g.it.notes[g.i - 1].id : null;
+      undo = function () { act({ t: "addNote", parent: parent, after: prev, note: note }); render(true); };
+      act({ t: "del", id: id });
+      toast("Note removed.", "Undo", undo);
+    }
+    render(true);
+  }
+
+  // A line with a day of its own keeps its day of the week when it moves to another week.
+  function shifted(plan, fromW, toW, rm) {
+    if (!plan || plan.type === "weekly" || fromW === toW) return undefined;   // leave it as it is
+    var by = daysBetween(fromW.from, toW.from), p = clone(plan);
+    function fit(s, lo, hi) { s = addDays(s, by); return s < lo ? lo : s > hi ? hi : s; }
+    if (p.type === "day") p.day = fit(p.day, toW.from, toW.to);
+    else { p.from = fit(p.from, rm.from, rm.to); p.to = fit(p.to, rm.from, rm.to); }
+    return p;
+  }
+  function moveLine(f, toW, after) {
+    var op = { t: "move", id: f.it.id, week: toW.id, after: after }, plan = shifted(f.it.plan, f.w, toW, f.rm);
+    if (plan !== undefined) op.plan = plan;
+    act(op);
+    if (ui.menu === f.it.id) { var g = findItem(S.local, f.it.id); if (g) ui.draft = draftOf(g.it); }
+  }
+
+  function moveByKey(id, dir) {
+    var f = findItem(S.local, id);
+    if (!f) return;
+    var weeks = f.rm.weeks;
+    if (dir < 0) {
+      if (f.i > 0) moveLine(f, f.w, f.i > 1 ? f.w.items[f.i - 2].id : null);
+      else if (f.wi > 0) moveLine(f, weeks[f.wi - 1], AT_END);
+      else return;
+    } else {
+      if (f.i < f.w.items.length - 1) moveLine(f, f.w, f.w.items[f.i + 1].id);
+      else if (f.wi < weeks.length - 1) moveLine(f, weeks[f.wi + 1], null);
+      else return;
+    }
+    ui.focusKey = "t:" + id;
+    render(true);
+  }
+
+  /* ---------- The three-dot menu of a line ---------- */
+
+  function draftOf(it) {
+    var p = it.plan || {};
+    return { mode: p.type || "none", day: p.day || "", time: p.time || "", from: p.from || "", fromTime: p.fromTime || "",
+      to: p.to || "", toTime: p.toTime || "", days: (p.days || []).slice(), until: p.until || "",
+      series: p.series || "", local: !!p.local, allNotes: !!p.allNotes, warn: "" };
+  }
+  // null: no date. undefined: not filled in yet.
+  function draftPlan(d) {
+    if (d.mode === "none") return null;
+    if (d.mode === "day") return isIso(d.day) ? { type: "day", day: d.day, time: tm(d.time) } : undefined;
+    if (d.mode === "span") {
+      return isIso(d.from) && isIso(d.to)
+        ? { type: "span", from: d.from, fromTime: tm(d.fromTime), to: d.to, toTime: tm(d.toTime) } : undefined;
+    }
+    if (!d.series) d.series = newId("s");
+    return { type: "weekly", days: d.days.slice().sort(), time: tm(d.time), until: d.until || "", series: d.series,
+      local: !!d.local, allNotes: !!d.allNotes };
+  }
+
+  // "For N weeks" in all, counted from the first week the line is in, whichever copy the menu
+  // was opened on. Every week left from there means no last day is kept.
+  function setWeeks(n) {
+    var f = ui.menu && S.local ? findItem(S.local, ui.menu) : null, d = ui.draft;
+    if (!f || !d) return;
+    f = firstCopy(f);
+    var most = f.rm.weeks.length - f.wi;
+    n = Math.max(1, Math.min(most, n || most));
+    d.until = n >= most ? "" : f.rm.weeks[f.wi + n - 1].to;
+    clearTimeout(ui.planT); ui.planT = null;
+    applyDraft();
+    ui.focusKey = "pf:weeks:" + ui.menu;
+    render(true);
+  }
+
+  function toggleMenu(id) {
+    flushDraft();
+    var f = findItem(S.local, id);
+    if (!f || ui.menu === id) { ui.menu = null; ui.draft = null; }
+    else { ui.menu = id; ui.draft = draftOf(firstCopy(f).it); ui.editId = null; ui.adding = null; }
+    render(true);
+  }
+
+  function warnPlan(text) {
+    ui.draft.warn = text;
+    if (!busyTyping()) { softRender(); return; }
+    var w = document.querySelector(".plan [data-warn]");       // typing: say it without redrawing
+    if (w) { w.textContent = text; w.hidden = !text; }
+  }
+
+  function queueDraft() {
+    clearTimeout(ui.planT);
+    ui.planT = setTimeout(function () { ui.planT = null; applyDraft(); }, 700);
+  }
+  function flushDraft() {
+    if (!ui.planT) return;
+    clearTimeout(ui.planT);
+    ui.planT = null;
+    applyDraft();
+  }
+
+  // Put what the menu holds onto the line. A repeating line is set from its first copy, so the
+  // menu does the same thing whichever week it was opened in.
+  function applyDraft() {
+    var d = ui.draft, f = ui.menu && S.local ? findItem(S.local, ui.menu) : null;
+    if (!f || !d) return;
+    f = firstCopy(f);
+    var id = f.it.id, rm = f.rm, plan = draftPlan(d);
+    if (plan === undefined) { warnPlan(""); return; }
+    var inside = "Pick days inside this roadmap: " + sayDay(rm.from) + " to " + sayDay(rm.to) + ".";
+    if (plan && plan.type === "day" && (plan.day < rm.from || plan.day > rm.to)) { warnPlan(inside); return; }
+    if (plan && plan.type === "span") {
+      if (plan.to < plan.from) { warnPlan("The last day comes before the first day."); return; }
+      if (plan.from < rm.from || plan.to > rm.to) { warnPlan(inside); return; }
+    }
+    d.warn = "";
+    if (same(plan, f.it.plan)) { if (!busyTyping()) softRender(); return; }
+
+    var op = { t: "plan", id: id, plan: plan }, old = f.it.plan, said = "", undo = null;
+    function redo() {
+      var g = ui.menu ? findItem(S.local, ui.menu) : null;
+      if (g) ui.draft = draftOf(firstCopy(g).it);
+      render(true);
+    }
+    var key = plan ? (plan.type === "day" ? plan.day : plan.type === "span" ? plan.to : "") : "";
+    if (key && (key < f.w.from || key > f.w.to)) {              // its day is in another week: it goes there
+      rm.weeks.forEach(function (w) { if (w.from <= key && key <= w.to) { op.week = w.id; said = "Moved to " + sayWeek(w) + "."; } });
+    }
+    if (plan && plan.type === "weekly") {
+      var lastDay = plan.until || rm.to;
+      op.copies = [];
+      rm.weeks.forEach(function (w, wi) {
+        if (wi > f.wi && w.from <= lastDay && !w.items.some(function (x) { return inSeries(x, plan.series); })) {
+          op.copies.push({ week: w.id, id: newId("i") });
+        }
+      });
+      // weeks after its last one: copies that nobody has touched go
+      var past = laterCopies({ rm: rm, wi: f.wi, it: { plan: plan } }).filter(function (x) {
+        return x.w.from > lastDay && untouched(x.it);
+      });
+      if (op.copies.length && !hasRoom(op.copies.length)) return;
+      if (op.copies.length || past.length) {
+        var made = op.copies.map(function (c) { return c.id; });
+        var back = past.map(function (x) {
+          return { week: x.w.id, after: x.i > 0 ? x.w.items[x.i - 1].id : null, item: clone(x.it) };
+        });
+        if (past.length) op.drop = past.map(function (x) { return x.it.id; });
+        said = made.length ? "Added to " + plural(made.length, "more week") + "."
+          : "Taken out of the last " + plural(past.length, "week") + ".";
+        undo = function () {
+          back.forEach(function (b) { act({ t: "addItem", week: b.week, after: b.after, item: b.item }); });
+          act({ t: "plan", id: id, plan: old, drop: made });
+          redo();
+        };
+      }
+    } else if (old && old.type === "weekly") {
+      // it no longer repeats: copies in later weeks that nobody has touched go too
+      var gone = laterCopies(f).filter(function (x) { return untouched(x.it); });
+      if (gone.length) {
+        op.drop = gone.map(function (x) { return x.it.id; });
+        var kept = gone.map(function (x) {
+          return { week: x.w.id, after: x.i > 0 ? x.w.items[x.i - 1].id : null, item: clone(x.it) };
+        });
+        said = "No longer repeats. It stays in its first week and is taken out of " + plural(gone.length, "other week") + ".";
+        undo = function () {
+          kept.forEach(function (k) { act({ t: "addItem", week: k.week, after: k.after, item: k.item }); });
+          act({ t: "plan", id: id, plan: old });
+          redo();
+        };
+      }
+    }
+    act(op);
+    if (!findItem(S.local, ui.menu)) ui.menu = id;              // the copy the menu was on went: it moves to the first one
+    if (said) toast(said, "Undo", undo);
+    softRender();
+  }
+
+  function stepCount(id, by) {
+    var f = findItem(S.local, id);
+    if (!f) return;
+    var n = Math.max(0, Math.min(MAX_DOTS, f.it.count + by));
+    if (n === f.it.count) return;
+    act({ t: "count", id: id, v: n, at: nowStamp() });
+    render(true);
+  }
+
+  function onPlanClick(t, panel) {
+    var id = panel.getAttribute("data-plan"), d = ui.draft, hit;
+    if (!d || ui.menu !== id) return;
+    if ((hit = t.closest("[data-mode]"))) {
+      clearTimeout(ui.planT); ui.planT = null;
+      d.mode = hit.getAttribute("data-mode");
+      d.warn = "";
+      applyDraft();
+      render(true);
+    } else if ((hit = t.closest("[data-day]"))) {
+      var n = +hit.getAttribute("data-day"), i = d.days.indexOf(n);
+      if (i >= 0) d.days.splice(i, 1); else d.days.push(n);
+      applyDraft();
+      render(true);
+    } else if ((hit = t.closest("[data-step]"))) {
+      flushDraft();
+      stepCount(id, +hit.getAttribute("data-step"));
+    } else if ((hit = t.closest("[data-act]"))) {
+      flushDraft();
+      ui.menu = null; ui.draft = null;
+      if (hit.getAttribute("data-act") === "remove") removeLine(id); else { ui.focusKey = "m:" + id; render(true); }
+    }
+  }
+
+  /* ---------- Roadmaps: new, renamed, deleted ---------- */
+
+  // Says how the chosen days will be cut up, and gives the weeks back when they are usable.
+  function sayNew() {
+    var from = $("newFrom").value, to = $("newTo").value, say = $("newSay");
+    if (!isIso(from) || !isIso(to)) { say.textContent = "Pick the first day and the last day."; return null; }
+    if (to < from) { say.textContent = "The last day comes before the first day."; return null; }
+    var days = daysBetween(from, to) + 1;
+    if (days > MAX_DAYS) { say.textContent = "That is longer than two years. Pick a shorter time frame."; return null; }
+    var full = Math.floor(days / 7), rest = days % 7, text;
+    if (!full) text = days === 1 ? "One box, for the day." : "One box, for the " + days + " days.";
+    else text = plural(full, "week") + (rest ? ", then a last box for the last " + plural(rest, "day").replace(/^1 day$/, "day") : "") + ".";
+    var first = day(from).getDay();
+    if (full && first !== 1) text += " Weeks run " + DOW_LONG[first] + " to " + DOW_LONG[(first + 6) % 7] + ".";
+    say.textContent = text;
+    return splitWeeks(from, to);
+  }
+
+  // The boxes for the objectives of a new roadmap: one to begin with, more on request.
+  function goalBox(first) {
+    var lab = el("label", "", first ? "Objective" : "Another objective"), box = document.createElement("input");
+    box.className = "field newgoal";
+    box.type = "text";
+    box.maxLength = 300;
+    box.autocomplete = "off";
+    box.placeholder = "What will be done by the end?";
+    lab.appendChild(box);
+    $("newGoals").appendChild(lab);
+    $("newGoalMore").hidden = $("newGoals").children.length >= 5;
+    return box;
+  }
+  function resetGoals() { $("newGoals").textContent = ""; goalBox(true); }
+  function showNew(on) {
+    $("newForm").hidden = !on;
+    $("newBtn").hidden = !!on;
+    if (!on) return;
+    if (!$("newGoals").children.length) resetGoals();
+    if (!$("newFrom").value) $("newFrom").value = today();
+    sayNew();
+    $("newName").focus();
+  }
+
+  function createRoadmap() {
+    if (!S.local) { $("newSay").textContent = "The Sheet isn’t open yet."; return; }
+    var weeks = sayNew();
+    if (!weeks) return;
+    var boxes = $("newGoals").querySelectorAll("input"), goals = [];
+    Array.prototype.forEach.call(boxes, function (b) { var v = clean(b.value); if (v) goals.push(v); });
+    if (!goals.length) {                        // every roadmap is made with its objective
+      $("newSay").textContent = "Add your objective: what will be done by the end?";
+      if (boxes[0]) boxes[0].focus();
+      return;
+    }
+    if (!hasRoom(3 + weeks.length * 2 + goals.length)) return;
+    var rm = {
+      id: newId("r"),
+      name: clean($("newName").value) || "New roadmap",
+      from: $("newFrom").value,
+      to: $("newTo").value,
+      weeks: weeks.map(function (w) { return { id: newId("w"), n: w.n, from: w.from, to: w.to, items: [] }; })
+    };
+    rm.weeks[rm.weeks.length - 1].items = goals.map(function (g) { return newLine(g, true); });
+    act({ t: "addRoadmap", roadmap: rm, after: AT_END });
+    $("newName").value = ""; $("newFrom").value = ""; $("newTo").value = "";
+    resetGoals();
+    showNew(false);
+    var t = today();
+    ui.seg = phase(rm, stats(rm, t), t) === "done" ? "done" : "on";
+    openRoadmap(rm.id);
+  }
+
+  function deleteRoadmap() {
+    var rm = ui.confirm && S.local ? roadmapById(S.local, ui.confirm.rid) : null;
+    ui.confirm = null;
+    drawDialog();
+    if (!rm || rm.id === MAIN) return;
+    var list = S.local.roadmaps, i = list.indexOf(rm), kept = clone(rm), after = i > 0 ? list[i - 1].id : null;
+    if (HOST && typeof HOST.deleted === "function") { try { HOST.deleted(rm.id); } catch (e) {} }
+    act({ t: "delRoadmap", id: rm.id });
+    ui.rm = null;
+    toast("Roadmap deleted.", "Undo", function () {
+      act({ t: "addRoadmap", roadmap: kept, after: after });
+      openRoadmap(kept.id);
+    });
+    render(true);
+  }
+
+  function onDialogClick(t) {
+    var hit;
+    if ((hit = t.closest("[data-ans]")) && ui.ask) {
+      var i = hit.getAttribute("data-row"), a = hit.getAttribute("data-ans"), row = ui.ask.rows[+i];
+      if (row) row.ans = row.ans === a ? "" : a;
+      drawDialog();
+      var again = $("dialog").querySelector('[data-ans="' + a + '"][data-row="' + i + '"]');
+      if (again) again.focus();
+      return;
+    }
+    if (!(hit = t.closest("[data-act]"))) return;
+    var act2 = hit.getAttribute("data-act");
+    if (act2 === "save") saveAnswers();
+    else if (act2 === "later") { ui.ask = null; drawDialog(); }
+    else if (act2 === "keep") { ui.confirm = null; drawDialog(); }
+    else if (act2 === "delete") deleteRoadmap();
+  }
+
+  /* ---------- Clicks and keys ---------- */
+
+  function textOf(id) {
+    var f = findItem(S.local, id);
+    if (f) return f.it.text;
+    var g = findNote(S.local, id);
+    if (g) return g.nt.text;
+    var u = findSub(S.local, id);
+    if (u) return u.sb.text;
+    var rm = roadmapById(S.local, id);
+    return rm ? rm.name : null;
+  }
+
+  function commitInput(input, viaEnter) {
+    if (!S.local) return;
+    var v = clean(input.value);
+    input.value = "";
+    if (S.guest) {
+      var g2 = ui.adding;
+      if (!g2) return;
+      if (v) guestAdd(g2.kind, g2.kind === "item" ? g2.week : g2.parent, v);
+      if (!viaEnter || !v) { ui.adding = null; if (g2.kind === "note") delete ui.open[g2.parent]; }
+      if (viaEnter) render(true); else softRender();
+      return;
+    }
+    if (ui.editId) {
+      var id = ui.editId, cur = textOf(id), at = ui.editAt, g = findNote(S.local, id) || findSub(S.local, id);
+      ui.editId = null;
+      ui.editAt = null;
+      if (v && cur !== null && v !== cur) act({ t: "text", id: id, v: v });
+      if (viaEnter) ui.focusKey = (roadmapById(S.local, id) ? "h:" : g ? "n:" : "t:") + id + (g && at && g.it.id !== at ? ":" + at : "");
+    } else if (ui.adding) {
+      var a = ui.adding;
+      if (v) {
+        if (a.kind === "item") addItem(a.week, v);
+        else if (a.kind === "goal") addItem(a.week, v, true);
+        else if (a.kind === "sub") addSub(a.parent, v);
+        else addNote(a.parent, v);
+      }
+      if (!viaEnter || !v || a.kind === "goal") {                   // Enter keeps the box open for the next one
+        ui.adding = null;
+        if (a.kind === "note" || a.kind === "sub") delete ui.open[a.parent];   // once it has been used, the row goes away
+      }
+    } else {
+      return;
+    }
+    if (viaEnter) render(true); else softRender();
+  }
+
+  function cancelInput() {
+    if (ui.adding && (ui.adding.kind === "note" || ui.adding.kind === "sub")) {   // Escape puts the row away too
+      delete ui.open[ui.adding.parent];
+      ui.focusKey = "t:" + ui.adding.parent;
+    }
+    ui.editId = null;
+    ui.editAt = null;
+    ui.adding = null;
+    render(true);
+  }
+
+  function idOf(node) {
+    var li = node.closest("[data-id]");
+    return li ? li.getAttribute("data-id") : null;
+  }
+  // The line a note sits under.
+  function hostOf(node) {
+    var li = node.closest("li.item");
+    return li ? li.getAttribute("data-id") : null;
+  }
+
+  // The Add a note row belongs to the line being worked on: a click anywhere else puts it away.
+  function shutOthers(t) {
+    var li = t.closest(".item, .gitem"), keep = li ? li.getAttribute("data-id") : null, any = false;
+    Object.keys(ui.open).forEach(function (id) {
+      if (id !== keep) { delete ui.open[id]; any = true; }
+    });
+    if (any) setTimeout(function () { render(true); }, 0);
+  }
+
+  function onClick(e) {
+    var t = e.target, hit;
+    if (!t.closest) return;
+    if (t.closest("#veil")) { onDialogClick(t); return; }
+    shutOthers(t);
+    if (t.closest("#shareBtn")) { ui.sharePop = !ui.sharePop; drawShare(); return; }
+    if ((hit = t.closest("[data-share]"))) { onShareClick(hit.getAttribute("data-share")); return; }
+    if (ui.sharePop && !t.closest("#sharePop")) { ui.sharePop = false; drawShare(); }
+    if (t.closest("#menuBtn")) { toggleSide(); return; }
+    if ($("side").classList.contains("open") && !t.closest("#side")) { openSide(false); return; }
+    if ((hit = t.closest("[data-rm]"))) { flushDraft(); openRoadmap(hit.getAttribute("data-rm")); return; }
+    if (Date.now() - S.justDragged < 350 || !S.local || !t.closest(".main")) return;
+    if (S.guest) { onGuestClick(t); return; }
+    if ((hit = t.closest(".plan"))) { onPlanClick(t, hit); return; }
+    flushDraft();
+    if ((hit = t.closest("[data-keep]"))) { keepAdd(hit.getAttribute("data-keep")); return; }
+    if ((hit = t.closest("[data-drop]"))) { dropAdd(hit.getAttribute("data-drop")); return; }
+    if (t.closest(".title")) { ui.adding = null; ui.editId = ui.rm; render(true); return; }
+    if ((hit = t.closest(".ring"))) { tickDot(idOf(hit), +hit.getAttribute("data-key").split(":").pop()); return; }
+    if ((hit = t.closest(".tick"))) { toggleDone(idOf(hit)); return; }
+    if ((hit = t.closest(".subdot"))) { toggleSub(idOf(hit)); return; }
+    if ((hit = t.closest(".addsub .subbtn"))) {
+      ui.editId = null;
+      ui.adding = { kind: "sub", parent: hit.closest(".item").getAttribute("data-id") };
+      render(true);
+      return;
+    }
+    if ((hit = t.closest(".more"))) { toggleMenu(idOf(hit)); return; }
+    if ((hit = t.closest(".del"))) { removeLine(idOf(hit)); return; }
+    if ((hit = t.closest("[data-goal]"))) {
+      ui.editId = null;
+      ui.adding = { kind: "goal", week: hit.getAttribute("data-goal") };
+      render(true);
+      return;
+    }
+    if ((hit = t.closest(".addw"))) {
+      ui.editId = null;
+      ui.adding = { kind: "item", week: hit.getAttribute("data-week") };
+      render(true);
+      return;
+    }
+    if ((hit = t.closest(".shut"))) {
+      var shutId = hit.closest(".item").getAttribute("data-id");
+      delete ui.open[shutId];
+      if (ui.adding && (ui.adding.kind === "note" || ui.adding.kind === "sub") && ui.adding.parent === shutId) ui.adding = null;
+      ui.focusKey = "t:" + shutId;
+      render(true);
+      return;
+    }
+    if ((hit = t.closest(".addnote .addbtn"))) {
+      ui.editId = null;
+      ui.adding = { kind: "note", parent: hit.closest(".item").getAttribute("data-id") };
+      render(true);
+      return;
+    }
+    if ((hit = t.closest(".ntxt"))) { ui.adding = null; ui.editId = idOf(hit); ui.editAt = hostOf(hit); render(true); return; }
+    if ((hit = t.closest(".txt"))) {
+      var id = idOf(hit);
+      clearTimeout(ui.clickT);
+      ui.clickT = setTimeout(function () { toggleOpen(id); }, 230);   // leaves time for a double-click
+    }
+  }
+
+  function onDblClick(e) {
+    var hit = e.target.closest ? e.target.closest("#weeks .txt") : null;
+    if (!hit || !S.local || S.guest) return;
+    clearTimeout(ui.clickT);
+    ui.adding = null;
+    ui.editId = idOf(hit);
+    render(true);
+  }
+
+  function onKeyDown(e) {
+    var t = e.target;
+    if (!t.classList) return;
+    if (e.key === "Escape") {
+      if (ui.ask || ui.confirm) { e.preventDefault(); ui.ask = null; ui.confirm = null; drawDialog(); return; }
+      if (ui.sharePop) { e.preventDefault(); ui.sharePop = false; drawShare(); $("shareBtn").focus(); return; }
+      if ($("side").classList.contains("open")) { e.preventDefault(); openSide(false); return; }
+      if (t.closest && t.closest(".plan")) { e.preventDefault(); ui.focusKey = "m:" + ui.menu; toggleMenu(ui.menu); return; }
+    }
+    if (t.classList.contains("edit")) {
+      if (e.key === "Enter") { e.preventDefault(); commitInput(t, true); }
+      else if (e.key === "Escape") { e.preventDefault(); cancelInput(); }
+      return;
+    }
+    if (S.guest) {                              // a shared copy: a line opens its Add a note row, nothing more
+      if ((t.classList.contains("txt") || t.classList.contains("gtxt")) && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        var gid = idOf(t);
+        ui.focusKey = "t:" + gid;
+        if (canAddNow() !== false) toggleOpen(gid);
+      }
+      return;
+    }
+    if (ui.planT && t.closest && t.closest(".plan")) queueDraft();      // still typing a date or a time
+    if (t.classList.contains("txt")) {
+      var id = idOf(t);
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveByKey(id, e.key === "ArrowUp" ? -1 : 1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.focusKey = "t:" + id; toggleOpen(id); }
+      else if (e.key === "F2") { e.preventDefault(); ui.adding = null; ui.editId = id; render(true); }
+      return;
+    }
+    if (t.classList.contains("title") && (e.key === "Enter" || e.key === " " || e.key === "F2")) {
+      e.preventDefault();
+      ui.adding = null;
+      ui.editId = ui.rm;
+      render(true);
+      return;
+    }
+    if (t.classList.contains("ntxt") && (e.key === "Enter" || e.key === " " || e.key === "F2")) {
+      e.preventDefault();
+      ui.adding = null;
+      ui.editId = idOf(t);
+      ui.editAt = hostOf(t);
+      render(true);
+    }
+  }
+
+  // A date or a time was chosen in the three-dot menu or in the pop-up.
+  function onChange(e) {
+    var t = e.target, name = t && t.getAttribute ? t.getAttribute("data-f") : null;
+    if (!name || !t.closest) return;
+    if (t.closest(".plan") && ui.draft && name === "weeks") { setWeeks(+t.value); return; }
+    if (t.closest(".plan") && ui.draft && (name === "local" || name === "ownNotes")) {
+      if (name === "local") ui.draft.local = !!t.checked; else ui.draft.allNotes = !t.checked;
+      clearTimeout(ui.planT); ui.planT = null;
+      applyDraft();
+      ui.focusKey = "pf:" + name + ":" + ui.menu;
+      render(true);
+      return;
+    }
+    if (t.closest(".plan") && ui.draft) { ui.draft[name] = t.value; queueDraft(); return; }
+    if (t.closest("#veil") && ui.ask) {
+      var row = ui.ask.rows[+t.getAttribute("data-row")];
+      if (row) row[name] = t.value;
+    }
+  }
+
+  function onFocusOut(e) {
+    if (ui.rendering) return;
+    var t = e.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains("edit") && (ui.editId || ui.adding)) { commitInput(t, false); return; }
+    if (t.closest && t.closest(".plan")) {
+      var next = e.relatedTarget;
+      if (next && next.getAttribute && next.getAttribute("data-key")) ui.focusKey = next.getAttribute("data-key");
+      if (ui.planT) flushDraft();
+      else if (ui.stale) setTimeout(function () { if (ui.stale && !D) render(false); }, 0);
+    }
+  }
+
+  /* ---------- Dragging a line (mouse: anywhere on the line; touch: the dots) ---------- */
+
+  function onPointerDown(e) {
+    S.pointerDown = true;
+    if (e.button !== 0 || D || !S.local || S.guest || !e.target.closest) return;
+    var row = e.target.closest("#weeks .item > .row");
+    if (!row || e.target.closest("button, input, a") || row.querySelector("input.edit")) return;
+    if (row.parentElement.classList.contains("goal")) return;        // an objective stays where it is
+    var onGrip = !!e.target.closest(".grip");
+    if (e.pointerType !== "mouse" && !onGrip) return;
+    if (onGrip) e.preventDefault();
+    D = { el: row.parentElement, x0: e.clientX, y0: e.clientY, y: e.clientY, pid: e.pointerId, live: false };
+  }
+
+  function lift() {
+    var r = D.el.getBoundingClientRect();
+    D.live = true;
+    D.ph = el("li", "ph");
+    D.ph.style.height = r.height + "px";
+    D.el.after(D.ph);
+    D.off = D.y0 - r.top;
+    D.h = r.height;
+    D.el.style.position = "fixed";
+    D.el.style.left = r.left + "px";
+    D.el.style.top = r.top + "px";
+    D.el.style.width = r.width + "px";
+    D.el.style.zIndex = "40";
+    D.el.classList.add("dragging");
+    document.body.classList.add("dragging-on");
+    var sel = window.getSelection && window.getSelection();
+    if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  }
+
+  function place() {
+    var top = D.y - D.off, mid = top + D.h / 2;
+    D.el.style.top = top + "px";
+    var lists = document.querySelectorAll("#weeks ul.items"), target = null, best = Infinity, i, r;
+    for (i = 0; i < lists.length; i++) {
+      r = lists[i].getBoundingClientRect();
+      var d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0;
+      if (d < best) { best = d; target = lists[i]; }
+    }
+    if (!target) return;
+    var before = null, kids = target.children;
+    for (i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c === D.el || c === D.ph) continue;
+      if (c.classList.contains("adder") || c.classList.contains("goal") || c.classList.contains("goaladd")) { before = c; break; }
+      r = c.getBoundingClientRect();
+      if (mid < r.top + r.height / 2) { before = c; break; }
+    }
+    if (D.ph.parentElement !== target || D.ph.nextElementSibling !== before) target.insertBefore(D.ph, before);
+  }
+
+  function onPointerMove(e) {
+    if (!D || e.pointerId !== D.pid) return;
+    D.y = e.clientY;
+    if (!D.live) {
+      if (Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 5) return;
+      lift();
+    }
+    e.preventDefault();
+    place();
+    if (e.clientY < 50) window.scrollBy(0, -14);
+    else if (e.clientY > window.innerHeight - 50) window.scrollBy(0, 14);
+  }
+
+  function settle() {
+    D.el.removeAttribute("style");
+    D.el.classList.remove("dragging");
+    document.body.classList.remove("dragging-on");
+  }
+
+  function onPointerUp(e) {
+    S.pointerDown = false;
+    if (!D || (e && e.pointerId !== D.pid)) { afterPointer(); return; }
+    if (!D.live) { D = null; afterPointer(); return; }
+    var list = D.ph.parentElement, id = D.el.getAttribute("data-id");
+    var prev = D.ph.previousElementSibling;
+    while (prev && (prev === D.el || !prev.classList.contains("item"))) prev = prev.previousElementSibling;
+    var after = prev ? prev.getAttribute("data-id") : null;
+    var to = weekById(S.local, list.getAttribute("data-week"));
+    D.ph.remove();
+    settle();
+    D = null;
+    S.justDragged = Date.now();
+    var f = findItem(S.local, id);
+    if (f && to) {
+      var curPrev = f.i > 0 ? f.w.items[f.i - 1].id : null;
+      if (f.w !== to.w || curPrev !== after) moveLine(f, to.w, after);
+    }
+    render(true);
+  }
+
+  function onPointerCancel(e) {
+    S.pointerDown = false;
+    if (!D || (e && e.pointerId !== D.pid)) return;
+    if (D.live) { D.ph.remove(); settle(); }
+    D = null;
+    render(true);
+  }
+
+  /* ---------- Sharing: a copy for guests, and what they add ---------- */
+
+  function cleanName(v) { return clean(v).slice(0, 60); }
+  // Nobody types a name any more. Names kept by an earlier build are forgotten here.
+  function readName() {
+    S.name = "";
+    S.ownerName = "";
+    try {
+      localStorage.removeItem("roadmap-schedule.name");
+      localStorage.removeItem("roadmap-schedule.guest-name");
+    } catch (e) {}
+    drawNames();
+  }
+  // Whether this viewer may add to the roadmap that is open. Some stores say it roadmap by roadmap.
+  function canAddNow() {
+    var rm = current(), r = rm ? S.roles[rm.id] : "";
+    return r === "look" ? false : r === "add" ? true : S.canAdd;
+  }
+  function drawNames() {
+    $("sideTitle").textContent = S.guest ? "Shared roadmaps" : "Roadmaps";
+  }
+
+  // One of Claude's helpers, or null. Never throws, never rejects.
+  function cap(name) {
+    try {
+      if (!window.claude || typeof window.claude.use !== "function") return Promise.resolve(null);
+      return Promise.resolve(window.claude.use(name)).then(function (x) { return x || null; }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  // The answer, or null if it takes longer than ms.
+  function within(p, ms) {
+    return new Promise(function (done) {
+      var t = setTimeout(function () { done(null); }, ms);
+      Promise.resolve(p).then(function (v) { clearTimeout(t); done(v); }, function () { clearTimeout(t); done(null); });
+    });
+  }
+
+  var writing = {}, waiting = {};
+  // One save at a time for each document in the store. data null: take it out.
+  function writeDoc(path, data, failed) {
+    if (!S.db) return;
+    if (writing[path]) { waiting[path] = { data: data, failed: failed }; return; }
+    writing[path] = true;
+    var p;
+    try { p = data === null ? S.db.doc(path).delete() : S.db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(null, function (e) { if (failed) { try { failed(e); } catch (x) {} } }).then(function () {
+      writing[path] = false;
+      var next = waiting[path];
+      delete waiting[path];
+      if (next) writeDoc(path, next.data, next.failed);
+    });
+  }
+
+  function docsOf(snap) { return snap && Array.isArray(snap.docs) ? snap.docs : []; }
+  function dataOf(d) {
+    var v = null;
+    try { v = d && d.exists !== false && typeof d.data === "function" ? d.data() : null; } catch (e) { v = null; }
+    return v && typeof v === "object" ? v : null;
+  }
+  // What a guest wrote is checked before it is shown: the store is open to everyone invited.
+  function cleanAdd(id, v) {
+    if (!v || !okId(id)) return null;
+    var kind = v.kind === "note" ? "note" : v.kind === "item" ? "item" : "";
+    var text = clean(v.text), rm = cell(v.rm), to = cell(kind === "item" ? v.week : v.item);
+    if (!kind || !text || !okId(rm) || !okId(to)) return null;
+    return { id: id, kind: kind, rm: rm, to: to, text: text, name: cleanName(v.name), at: cell(v.at).slice(0, 16) };
+  }
+  function rawAdd(a) {
+    var v = { kind: a.kind, rm: a.rm, text: a.text, name: a.name, at: a.at };
+    v[a.kind === "item" ? "week" : "item"] = a.to;
+    return v;
+  }
+  // Every guest line and note to show: the store's, and the ones just typed here.
+  function allAdds() {
+    var out = S.adds.filter(function (a) { return !S.hidden[a.id]; });
+    Object.keys(S.pending).forEach(function (id) { out.push(S.pending[id]); });
+    return out;
+  }
+  function addsFor(kind, to) {
+    if (!S.adds.length && !Object.keys(S.pending).length) return [];
+    return allAdds().filter(function (a) { return a.kind === kind && a.to === to; });
+  }
+  function addById(id) {
+    var list = allAdds();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  // Listens to the store, once. Owner and guests hear the same three things.
+  function watchStore(db) {
+    if (S.db) return;
+    S.db = db;
+    var slow = setTimeout(function () { if (!S.sharedLive && !S.dbState) { S.dbState = "slow"; storeChanged(); } }, 10000);
+    function gone() { clearTimeout(slow); S.dbState = "gone"; storeChanged(); }
+    try {
+      db.collection("shared").onSnapshot(function (snap) {
+        clearTimeout(slow);
+        var next = {}, roles = {}, owners = {};
+        docsOf(snap).forEach(function (d) {
+          var v = dataOf(d);
+          if (v && okId(d.id) && typeof v.data === "string" && v.data.length <= MAX_SHARE * 2) {
+            next[d.id] = v.data;
+            if (v.role === "look" || v.role === "add") roles[d.id] = v.role;
+            if (typeof v.owner === "string" && v.owner) owners[d.id] = cleanName(v.owner);
+          }
+        });
+        S.shared = next;
+        S.roles = roles;
+        S.owners = owners;
+        if (!(snap && snap.metadata && snap.metadata.fromCache)) S.sharedLive = true;
+        S.dbState = "";
+        storeChanged();
+      }, gone);
+      db.collection("adds").onSnapshot(function (snap) {
+        var list = [], have = {};
+        docsOf(snap).slice(0, MAX_ADDS * 3).forEach(function (d) {
+          var a = cleanAdd(d.id, dataOf(d));
+          if (a) { list.push(a); have[a.id] = true; }
+        });
+        list.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+        S.adds = list;
+        Object.keys(S.pending).forEach(function (id) { if (have[id]) delete S.pending[id]; });
+        Object.keys(S.hidden).forEach(function (id) { if (!have[id]) delete S.hidden[id]; });
+        storeChanged();
+      }, function () {});
+      // An earlier build kept the owner's typed name here. The owner's page takes it away.
+      if (!S.guest) {
+        db.doc("meta/owner").onSnapshot(function (snap) {
+          if (dataOf(snap)) writeDoc("meta/owner", null);
+        }, function () {});
+      }
+    } catch (e) { gone(); }
+  }
+
+  // Something in the store changed: bring the screen, and the owner's copies, in step.
+  function storeChanged() {
+    if (S.guest) {
+      guestModel();
+      if (S.dbState === "none") showProblem("To see this roadmap, open the page in Claude while you are signed in.", null, null);
+      else if (S.dbState) showProblem("The shared roadmap could not be opened. Check your connection, then open the page again.", null, null);
+      else hideProblem();
+    } else synced();
+    render(false);
+    if (ui.stale) { drawNames(); drawShare(); }
+    paintStatus();
+  }
+
+  // A guest's roadmaps are read from the owner's copies in the store, never from the Sheet.
+  function guestModel() {
+    var m = { roadmaps: [] };
+    Object.keys(S.shared).forEach(function (id) {
+      var rows = null;
+      try { rows = JSON.parse(S.shared[id]); } catch (e) { rows = null; }
+      if (!Array.isArray(rows)) return;
+      var got = parse(rows.slice(0, MAX_ROWS)).roadmaps[0];
+      if (got && got.id === id && !roadmapById(m, id)) m.roadmaps.push(got);
+    });
+    m.roadmaps.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : a.id < b.id ? -1 : 1; });
+    if (!S.sharedLive && !m.roadmaps.length) return;           // nothing heard from the server yet
+    S.base = m;
+    S.local = m;
+    S.loaded = true;
+  }
+
+  // The copy guests read: the roadmap's own rows, as the Sheet has them, without the Sheet's markings.
+  function mirrorText(rm) {
+    try {
+      var rows = rowsOf({ roadmaps: [rm] }).filter(function (r) { return r[3]; }).map(function (r) {
+        return r.slice(0, 12).map(function (v) { return typeof v === "string" ? v.replace(/^'/, "") : v; });
+      });
+      var text = JSON.stringify(rows);
+      return text.length <= MAX_SHARE ? text : null;
+    } catch (e) { return null; }
+  }
+  // Keeps the copy of each shared roadmap in step with the Sheet. Only the owner's page does this.
+  function mirror() {
+    if (S.guest || !S.db || !S.sharedLive || !S.base || !S.loaded) return;
+    Object.keys(S.shared).forEach(function (id) {
+      var rm = roadmapById(S.base, id);
+      if (!rm) {                                 // the roadmap is gone from the Sheet: so is its copy
+        if (!S.queue.length && S.sent[id] !== null) { S.sent[id] = null; writeDoc("shared/" + id, null); }
+        return;
+      }
+      var text = mirrorText(rm);
+      if (!text || text === S.shared[id] || text === S.sent[id]) return;
+      S.sent[id] = text;
+      writeDoc("shared/" + id, { data: text, at: nowStamp() }, function () { delete S.sent[id]; });
+    });
+  }
+  // A guest line the owner kept is in the Sheet now, so the waiting copy can go.
+  function settle() {
+    if (S.guest || !S.db || !S.base) return;
+    S.adds.forEach(function (a) {
+      if (a.kind === "item" && !S.hidden[a.id] && findItem(S.base, a.id)) { S.hidden[a.id] = true; writeDoc("adds/" + a.id, null); }
+    });
+  }
+  function synced() { mirror(); settle(); }
+
+  /* The owner's side */
+
+  function setupShare(ns) {
+    if (S.guest || !ns || typeof ns.share !== "function") return;
+    try {
+      Promise.resolve(ns.share({ at: $("shareBtn"), change: function (st) { S.shareState = st || null; drawShare(); } }))
+        .then(function (c) { S.share = c && typeof c.set === "function" ? c : null; drawShare(); }, function () {});
+    } catch (e) {}
+  }
+  // Claude's own sheet for picking people. It only opens from the person's own click.
+  function invite() {
+    if (!S.share || !S.shareState || S.shareState.disabled) return false;
+    try { Promise.resolve(S.share.set({ open: true })).then(null, function () {}); } catch (e) { return false; }
+    ui.sharePop = false;                        // Claude's sheet opens in the same corner
+    return true;
+  }
+  function shareThis() {
+    var rm = current();
+    if (S.guest || !rm || !S.db) return;
+    var id = rm.id, text = mirrorText((S.base && roadmapById(S.base, id)) || rm);
+    if (!text) { toast("This roadmap is too long to share. Take some lines out first."); return; }
+    S.shared[id] = text;
+    S.sent[id] = text;
+    writeDoc("shared/" + id, { data: text, at: nowStamp() }, function () {
+      delete S.shared[id];
+      delete S.sent[id];
+      toast("It could not be shared. Check that you are signed in to Claude, then try again.");
+      drawShare();
+    });
+    if (invite()) toast("Shared. Now pick who to invite.");
+    drawShare();
+  }
+  function stopSharing() {
+    var rm = current();
+    if (S.guest || !rm || !S.db) return;
+    if (HOST && typeof HOST.stopSharing === "function") {      // there, the people are taken off the file itself
+      Promise.resolve(HOST.stopSharing(rm.id)).then(function () {
+        toast("No longer shared. The people you added cannot open this roadmap now.");
+        drawShare();
+      }, function () { toast("Sharing could not be stopped just now. Try again."); });
+      ui.sharePop = false;
+      drawShare();
+      return;
+    }
+    delete S.shared[rm.id];
+    S.sent[rm.id] = null;
+    writeDoc("shared/" + rm.id, null);
+    toast("No longer shared. The people you invited cannot see this roadmap now.");
+    drawShare();
+  }
+  // The link that opens this roadmap in the app, for the people it is shared with.
+  function copyLink() {
+    var rm = current(), link = rm && HOST && typeof HOST.appLink === "function" ? HOST.appLink(rm.id) : "";
+    if (!link) return;
+    var done = function () { toast("Link copied. Send it to the people you added."); };
+    var fail = function () { toast("Copy this link: " + link); };
+    try { navigator.clipboard.writeText(link).then(done, fail); } catch (e) { fail(); }
+  }
+  function onShareClick(what) {
+    if (what === "go") shareThis();
+    else if (what === "invite") { invite(); drawShare(); }
+    else if (what === "stop") stopSharing();
+    else if (what === "link") copyLink();
+    else if (what === "sheet") {
+      var rm = current(), link = rm && HOST && typeof HOST.driveLink === "function" ? HOST.driveLink(rm.id) : "";
+      if (link) window.open(link, "_blank", "noopener");
+    }
+  }
+
+  // The share button in the corner, and the little window under it. Owner only.
+  function drawShare() {
+    var b = $("shareBtn"), pop = $("sharePop"), rm = current();
+    var on = !!(rm && S.shared[rm.id]);
+    b.hidden = S.guest || !S.booted || !S.mcp;
+    b.classList.toggle("on", on);
+    b.title = on ? "This roadmap is shared" : "Share this roadmap";
+    b.setAttribute("aria-label", b.title);
+    if (b.hidden) ui.sharePop = false;
+    b.setAttribute("aria-expanded", ui.sharePop ? "true" : "false");
+    pop.hidden = !ui.sharePop;
+    pop.textContent = "";
+    if (pop.hidden) return;
+    var acts = el("div", "acts"), one;
+    function say(tag, cls, text) { pop.appendChild(el(tag, cls, text)); }
+    function add(cls, text, what) {
+      one = btn("btn" + (cls ? " " + cls : ""), text, "sh:" + what);
+      one.setAttribute("data-share", what);
+      acts.appendChild(one);
+    }
+    if (!S.db) {
+      say("h3", "", "Share this roadmap");
+      say("p", "", S.dbState === "none" ? "Sharing is not ready in this window. Open this page in Claude, signed in, and try again."
+        : "Getting sharing ready…");
+    } else if (!rm) {
+      say("h3", "", "Share a roadmap");
+      say("p", "", "Open a roadmap first, then press this button.");
+    } else if (!on) {
+      say("h3", "", "Share this roadmap");
+      say("p", "", "The people you invite can look at “" + (rm.name || "Untitled roadmap") +
+        "” and see your progress. They can add lines and notes. They cannot change or delete anything.");
+      say("p", "small", HOST ? "You pick the people in Google’s own Share window. Editor lets them add. Viewer lets them look. Your other roadmaps stay private."
+        : "Your other roadmaps stay private.");
+      add("solid", "Share this roadmap", "go");
+      if (HOST) add("", "Open in Google Drive", "sheet");
+    } else {
+      say("h3", "", "This roadmap is shared");
+      say("p", "", (HOST ? "Everyone you added in Google’s Share window can open it." : "Everyone you have invited to this page can see it.") +
+        " A line they add shows in stripes until you keep or delete it. Their notes show in green.");
+      if (S.share && S.shareState && !S.shareState.disabled) {
+        add("solid", S.shareState.action === "share" || !S.shareState.label ? "Invite people" : clean(S.shareState.label).slice(0, 40), "invite");
+      }
+      else say("p", "small", "To invite people, open this page on claude.ai and press this button there.");
+      if (HOST) { add("", "Copy the link", "link"); add("", "Open in Google Drive", "sheet"); }
+      add("", "Stop sharing", "stop");
+    }
+    if (HOST && rm) say("p", "small", "If Google’s window does not open, press Open in Google Drive and use Share there.");
+    if (acts.firstChild) pop.appendChild(acts);
+  }
+
+  // Keep: the striped line becomes one of the owner's own lines, in the Sheet.
+  function keepAdd(id) {
+    var a = addById(id);
+    if (S.guest || !a || a.kind !== "item" || !S.local) return;
+    var hit = weekById(S.local, a.to);
+    if (!hit || hit.rm.id !== a.rm) { toast("The week it was added to is no longer in the roadmap."); return; }
+    if (findItem(S.local, id)) { settle(); return; }
+    if (!hasRoom(1)) return;
+    act({ t: "addItem", week: a.to, after: AT_END,
+      item: { id: id, text: a.text, done: false, doneAt: "", missed: false, plan: null, count: 0, ticks: 0, notes: [] } });
+    toast("Kept. It is one of your lines now.");
+    render(true);
+  }
+  // Delete: a striped line goes, with the green notes under it; or one green note goes.
+  function dropAdd(id) {
+    var a = addById(id);
+    if (S.guest || !a || !S.db) return;
+    var gone = [a];
+    if (a.kind === "item") allAdds().forEach(function (n) { if (n.kind === "note" && n.to === id) gone.push(n); });
+    gone.forEach(function (x) { S.hidden[x.id] = true; writeDoc("adds/" + x.id, null); });
+    toast(a.kind === "item" ? "Line deleted." : "Note deleted.", "Undo", function () {
+      gone.forEach(function (x) { delete S.hidden[x.id]; writeDoc("adds/" + x.id, rawAdd(x)); });
+      render(true);
+    });
+    render(true);
+  }
+
+  /* The guest's side */
+
+  function onGuestClick(t) {
+    var hit, id;
+    if (canAddNow() === false) return;
+    if ((hit = t.closest(".addw"))) {
+      ui.adding = { kind: "item", week: hit.getAttribute("data-week") };
+      render(true);
+    } else if ((hit = t.closest(".shut"))) {
+      id = idOf(hit);
+      delete ui.open[id];
+      if (ui.adding && ui.adding.kind === "note" && ui.adding.parent === id) ui.adding = null;
+      ui.focusKey = "t:" + id;
+      render(true);
+    } else if ((hit = t.closest(".addnote .addbtn"))) {
+      ui.adding = { kind: "note", parent: idOf(hit) };
+      render(true);
+    } else if ((hit = t.closest(".txt, .gtxt"))) {
+      toggleOpen(idOf(hit));
+    }
+  }
+  // A guest's new line (to: the week) or note (to: the line). It waits in the store for the owner.
+  function guestAdd(kind, to, text) {
+    var rm = current();
+    if (!S.guest || !S.db || !rm || canAddNow() === false) return;
+    if (allAdds().length >= MAX_ADDS) { toast("There is no room for more until the owner has gone through what was added."); return; }
+    var a = { id: newId("g"), kind: kind, rm: rm.id, to: to, text: text, name: S.name, at: nowStamp() }, p;
+    S.pending[a.id] = a;
+    try { p = S.db.doc("adds/" + a.id).set(rawAdd(a)); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(function () { S.canAdd = true; }, function (e) {
+      delete S.pending[a.id];
+      if (e && e.code === "invalid_argument") {
+        if (S.roles[a.rm]) S.roles[a.rm] = "look"; else S.canAdd = false;
+        ui.adding = null;
+        toast("You can look at this roadmap, but you have not been set up to add to it. Ask " +
+          (S.owners[a.rm] || S.ownerName || "the owner") + " to invite you as an editor.");
+      } else {
+        toast("That was not saved. Check your connection, then try again.");
+      }
+      render(true);
+      paintStatus();
+    });
+  }
+  // The progress report, where the page is given one: for the owner, and for the people a roadmap is shared with.
+  function hookReport() {
+    if (!HOST) return;
+    cap("report").then(function (r) {
+      if (!r || typeof r.state !== "function") return;
+      S.report = r;
+      if (typeof r.onChange === "function") { try { r.onChange(function () { render(false); }); } catch (e) {} }
+      render(false);
+    });
+  }
+
+  function bootGuest(user) {
+    S.guest = true;
+    S.mcp = null;
+    S.queue = [];
+    S.booted = true;
+    document.documentElement.classList.add("guest");
+    $("howOwner").hidden = true;
+    $("howGuest").hidden = false;
+    $("hint").textContent = "Press the + on a week to add a line. Click a line to add a note. What you add shows in stripes and in green.";
+    readName();
+    render(true);
+    paintStatus();
+    hookReport();
+    if (user && typeof user.can === "function") {
+      Promise.resolve(user.can("data.write")).then(function (v) {
+        if (v === false) {
+          S.canAdd = false;
+          $("hint").textContent = "You can look at this roadmap. You have not been set up to add to it.";
+          render(false);
+          paintStatus();
+        }
+      }, function () {});
+    }
+    if (S.db) { storeChanged(); return; }       // already listening
+    cap("db").then(function (db) {
+      if (db) { watchStore(db); storeChanged(); }
+      else { S.dbState = "none"; storeChanged(); }
+    });
+  }
+
+  /* ---------- Its own app ---------- */
+
+  function drawIcon() {
+    var c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    var g = c.getContext("2d");
+    function rr(x, y, w, h, r) {
+      g.beginPath();
+      g.moveTo(x + r, y);
+      g.arcTo(x + w, y, x + w, y + h, r);
+      g.arcTo(x + w, y + h, x, y + h, r);
+      g.arcTo(x, y + h, x, y, r);
+      g.arcTo(x, y, x + w, y, r);
+      g.closePath();
+    }
+    g.fillStyle = "#56356B"; rr(8, 8, 240, 240, 52); g.fill();
+    g.fillStyle = "#D9C7E8"; g.fillRect(8, 92, 240, 72);
+    g.fillStyle = "#FFFFFF"; g.fillRect(8, 88, 240, 5); g.fillRect(8, 163, 240, 5);
+    var rows = [[50, "#FFFFFF"], [128, "#56356B"], [206, "#FFFFFF"]];
+    rows.forEach(function (row) {
+      g.strokeStyle = row[1]; g.lineWidth = 7; rr(44, row[0] - 15, 30, 30, 6); g.stroke();
+      g.fillStyle = row[1]; rr(94, row[0] - 6, 118, 12, 6); g.fill();
+    });
+    return c.toDataURL("image/png");
+  }
+
+  async function setupDesktop() {
+    var desktop = null;
+    try { desktop = await window.claude.use("desktop"); } catch (e) { desktop = null; }
+    if (!desktop) return;
+    var inApp = !!desktop.window;
+    if (desktop.app && desktop.app.dock) {
+      try { desktop.app.dock.setIcon(drawIcon()).catch(function () {}); } catch (e) {}
+    }
+    if (inApp) {
+      desktop.window.setOptions({ width: 960, height: 880, minWidth: 360, minHeight: 420 }).catch(function () {});
+    }
+    if (!desktop.install) return;
+    var b = $("installBtn");
+    function offer(state) {
+      if (state === "opened" || state === "cancelled") return;         // keep the button as it is
+      var canOpen = state === "installed" && !inApp && typeof desktop.install.open === "function";
+      if (state === "available" || canOpen) {
+        b.textContent = canOpen ? "Open the app" : "Install as app";
+        b.hidden = false;
+        b.onclick = function () {
+          (canOpen ? desktop.install.open() : desktop.install.request()).then(offer, function () {});
+        };
+      } else {
+        b.hidden = true;
+      }
+    }
+    try { offer(await desktop.install.state()); } catch (e) {}
+  }
+
+  /* ---------- Start ---------- */
+
+  function start(saved) {
+    saved = saved || {};
+    try {
+      ui.rm = localStorage.getItem("roadmap-schedule.open") || null;
+      if (localStorage.getItem("roadmap-schedule.list") === "done") ui.seg = "done";
+      if (localStorage.getItem("roadmap-schedule.side") === "hidden") hideSide(true);
+    } catch (e) {}
+    if (Array.isArray(saved.open)) saved.open.forEach(function (id) { ui.open[id] = true; });
+    if (Array.isArray(saved.queue)) S.queue = saved.queue;
+    if (typeof saved.rm === "string") ui.rm = saved.rm;
+    if (saved.seg === "done" || saved.seg === "on") ui.seg = saved.seg;
+
+
+    document.addEventListener("click", onClick);
+    document.addEventListener("dblclick", onDblClick);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("change", onChange);
+    document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+
+    $("toastBtn").addEventListener("click", function () {
+      var fn = ui.toastFn;
+      clearTimeout(ui.toastT);
+      $("toast").hidden = true;
+      ui.toastFn = null;
+      if (fn) fn();
+    });
+    $("refreshBtn").addEventListener("click", function () {
+      if (!S.mcp) return;
+      if (S.queue.length) { S.failed = false; flush(); } else load();
+    });
+    $("deleteBtn").addEventListener("click", function () {
+      if (S.guest || !current() || ui.rm === MAIN) return;
+      ui.confirm = { rid: ui.rm };
+      drawDialog();
+      var keep = $("dialog").querySelector("button");
+      if (keep) keep.focus();
+    });
+    $("newBtn").addEventListener("click", function () { showNew(true); });
+    $("newCancel").addEventListener("click", function () { showNew(false); });
+    $("newGoalMore").addEventListener("click", function () { goalBox(false).focus(); });
+    $("goalMore").addEventListener("click", function () { showGoalForm(true); });
+    $("goalCancel").addEventListener("click", function () { showGoalForm(false); });
+    $("goalForm").addEventListener("submit", function (e) { e.preventDefault(); addGoalFromSide(); });
+    $("newFrom").addEventListener("input", sayNew);
+    $("newTo").addEventListener("input", sayNew);
+    $("newForm").addEventListener("submit", function (e) { e.preventDefault(); createRoadmap(); });
+    $("sideClose").addEventListener("click", function () { openSide(false); });
+    $("segOn").addEventListener("click", function () { ui.seg = "on"; remember(); render(true); });
+    $("segDone").addEventListener("click", function () { ui.seg = "done"; remember(); render(true); });
+
+    // The highlight moves on by itself when a new day starts, and a week that has just ended is asked about.
+    setInterval(function () {
+      if (!S.local || today() === S.day) return;
+      ui.asked = {};
+      render(false);
+      maybeAsk();
+    }, 300000);
+
+    if (HOST) {
+      // A roadmap that was just brought in from Drive is opened once it has been read.
+      HOST.show = function (id) {
+        var rm = S.local ? roadmapById(S.local, id) : null;
+        if (!rm || S.guest) return false;
+        var t = today();
+        ui.seg = phase(rm, stats(rm, t), t) === "done" ? "done" : "on";
+        openRoadmap(id);
+        return true;
+      };
+      Array.prototype.forEach.call(document.querySelectorAll("[data-home]"), function (e) {
+        e.hidden = e.getAttribute("data-home") !== HOST.name;
+      });
+    }
+    render(true);
+    boot();
+  }
+
+  async function boot() {
+    var pm = cap("mcp");                        // asked for at once; not waited for if this is a guest
+    var pu = cap("user");
+    var user = await within(pu, 4000), mine = null;
+    if (user && typeof user.isOwner === "function") {
+      try { mine = await within(user.isOwner(), 4000); } catch (e) { mine = null; }
+    }
+    if (mine === false) { bootGuest(user); return; }          // someone else's page: a shared copy
+    S.mcp = await pm;
+    S.booted = true;
+    if (window.claude && typeof window.claude.use === "function") setupDesktop();
+    readName();
+    cap("db").then(function (db) {
+      if (db) watchStore(db);
+      else { S.dbState = "none"; drawShare(); }
+    });
+    cap("ui").then(setupShare);
+    hookReport();
+    if (!S.mcp) {
+      render(true);
+      showProblem("The roadmaps are kept in a Google Sheet, and this view can’t reach it. Open this page in Claude, with the Google Sheets connector on, to see and change them.", null, null);
+      paintStatus();
+      if (mine === null) {                      // slow to say whose page this is: it may still be a shared copy
+        pu.then(function (u) {
+          if (!u || typeof u.isOwner !== "function") return;
+          return Promise.resolve(u.isOwner()).then(function (v) {
+            if (v === false && !S.guest) { hideProblem(); bootGuest(u); }
+          });
+        }).then(null, function () {});
+      }
+      return;
+    }
+    drawShare();
+    load();
+  }
+
+  var hot = window.claude && window.claude.hot;
+  try {
+    if (hot && typeof hot.snapshot === "function") {
+      hot.snapshot(function () { return { open: Object.keys(ui.open), queue: S.queue, rm: ui.rm, seg: ui.seg }; });
+    }
+  } catch (e) {}
+  if (hot && typeof hot.ready === "function") hot.ready(start);
+  else start(hot && hot.data ? hot.data : {});
+})();
+</script>
+</body>
+</html>
