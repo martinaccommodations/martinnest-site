@@ -1159,6 +1159,13 @@
     });
     return { reqs: reqs, next: next };
   }
+  // When the report cannot be written, the roadmap's file says so (and stops saying so once it can).
+  function noteTrouble(f, words) {
+    if (!f || !f.owned || ((f.open.reportTrouble || "") === words && (words || f.open.reportLayout === "2"))) return;
+    f.open.reportTrouble = words;
+    if (!words) f.open.reportLayout = "2";
+    call("PATCH", DRIVE + "/files/" + f.id + "?fields=id", { properties: words ? { reportTrouble: words } : { reportTrouble: null, reportLayout: "2" } }).then(null, function () {});
+  }
   var journaling = {};
   // Keeps the Doc in step with the roadmap: what is new is written under its week and its line, what was
   // reworded is corrected in place, and a note that was deleted is crossed out and stays in the record.
@@ -1197,7 +1204,11 @@
           await docWrite(doc, d, work.reqs);
           keep(key, work.next);
           if (newStanding) keep("standing2." + doc, standing);
-        } catch (e) { if (e && e.status === 400) drop(key); }   // the Doc changed under it: read afresh next time
+          noteTrouble(f, "");
+        } catch (e) {
+          if (e && e.status === 400) drop(key);   // the Doc changed under it: read afresh next time
+          noteTrouble(f, String((e && (e.status || e.code)) || "error") + " " + String((e && e.message) || "").slice(0, 80));
+        }
         var again = journaling[doc] === 2;
         delete journaling[doc];
         if (again && G.files[f.id]) journal(G.files[f.id]);
