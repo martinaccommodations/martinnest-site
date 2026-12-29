@@ -28,9 +28,22 @@ let current = null;   // the questionnaire that is picked
 const GUEST_ID = 'guest';
 const GUEST_WORDS = {
   invite: 'Not a property owner? We want to hear from you too.',
-  title: 'Tell us about your hotel stays.',
-  intro: "We're working on solutions for the places people stay, and a guest's experience matters as much as an owner's. We aren't selling anything. Your answers go only to Martin Accommodations and are never sold or shared."
+  title: 'Tell us about where you stay and where you live.',
+  intro: "We're working on solutions for the places people stay and live, and your experience there matters as much as an owner's. We aren't selling anything. Your answers go only to Martin Accommodations and are never sold or shared. About five minutes, and you can skip any question."
 };
+
+// Headings that break the guests' questions into parts. Each one sits above
+// the question whose words it is listed under. If that question is reworded
+// in questions.js, its heading simply stops showing until it is matched here.
+const GUEST_PARTS = {
+  'How often do you stay at hotels or motels?': 'Your stays',
+  'Which of these have you used at a hotel or motel?': 'What a stay could offer',
+  'Where do you live?': 'Where you live',
+  'May we contact you for a short conversation?': 'About you'
+};
+
+// A choice such as "None of these" or "Nothing" cannot be ticked together with the others.
+function standsAlone(option) { return /^(none|nothing)\b/i.test(option); }
 const OWNER_FORMS = QUESTIONNAIRES.filter(function (q) { return q.id !== GUEST_ID; });
 const formTitle = document.getElementById('q-title-form');
 const OWNER_TITLE = formTitle.textContent;
@@ -100,7 +113,11 @@ function makeBoth() {
 
 const BOTH = makeBoth();
 function choiceFor(questionnaire) {
-  return { id: questionnaire.id, name: questionnaire.name, entries: entriesFor(questionnaire) };
+  const entries = entriesFor(questionnaire);
+  if (questionnaire.id === GUEST_ID) {
+    entries.forEach(function (entry) { entry.heading = GUEST_PARTS[entry.question.ask] || ''; });
+  }
+  return { id: questionnaire.id, name: questionnaire.name, entries: entries };
 }
 const CHOICES = OWNER_FORMS.map(choiceFor);
 if (BOTH) CHOICES.push(BOTH);
@@ -195,6 +212,18 @@ function buildForm(questionnaire) {
         label.appendChild(text);
         group.appendChild(label);
       });
+
+      // Ticking "None of these" clears the others, and ticking another clears it.
+      if (question.type === 'many') {
+        group.addEventListener('change', function (event) {
+          const changed = event.target;
+          if (!changed.checked) return;
+          group.querySelectorAll('input').forEach(function (box) {
+            if (box !== changed && standsAlone(box.value) !== standsAlone(changed.value)) box.checked = false;
+            if (box !== changed && standsAlone(changed.value)) box.checked = false;
+          });
+        });
+      }
 
       // "Pick up to three": once the limit is reached, the other boxes switch off.
       if (question.type === 'many' && question.max) {
