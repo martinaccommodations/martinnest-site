@@ -16,30 +16,17 @@
 html{background:#F8F4FE}
 body{min-height:100vh;min-height:100dvh;background:linear-gradient(#EFE7FC,#F8F4FE);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#2E1065;display:flex;justify-content:center;padding:38px 22px 30px;-webkit-text-size-adjust:100%}
 /* plain arrow everywhere, at Apollo's request */
-a,button{cursor:default;font:inherit;-webkit-tap-highlight-color:transparent}
+a{cursor:default;font:inherit;-webkit-tap-highlight-color:transparent}
 main{width:100%;max-width:380px;text-align:center}
 .photo{width:132px;height:132px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #5B21B6;display:block;margin:0 auto 16px;object-fit:cover}
 h1{font-size:27px;font-weight:700;line-height:1.2}
 .title{font-size:15px;color:#5B21B6;margin-top:5px;font-weight:600}
 .save{display:block;margin-top:24px;background:#4C1D95;color:#fff;border-radius:14px;padding:16px;font-size:16px;font-weight:700;text-decoration:none}
 .save:active{background:#3B1A6E}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.grid a{background:#fff;border:1.5px solid #D6C6F5;border-radius:12px;padding:13px 8px;font-size:14px;font-weight:600;color:#3B1A6E;text-decoration:none}
-.grid .wide{grid-column:1/-1}
 .site{display:block;margin-top:10px;background:#fff;border:1.5px solid #4C1D95;border-radius:12px;padding:13px 8px;font-size:15px;font-weight:700;color:#3B1A6E;text-decoration:none}
 .site small{display:block;font-weight:600;font-size:13.5px;color:#5B21B6;text-decoration:underline;margin-top:3px}
-.ask{font-size:13.5px;color:#55476F;margin-top:10px}
-.ask a{color:#4C1D95;font-weight:700}
 .site:active{background:#E4D8FA}
-.grid a:active,.chips button:active,.chips a:active{background:#E4D8FA}
-.grid small{display:block;font-weight:400;font-size:12px;color:#6B5B8C;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-h2{font-size:12px;color:#6B5B8C;margin:26px 0 10px;text-transform:uppercase;letter-spacing:.07em;font-weight:500}
-.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.chips button,.chips a{background:#E4D8FA;border:0;border-radius:20px;padding:8px 13px;font-size:13px;color:#3B1A6E;font-weight:600;text-decoration:none}
-.how{font-size:13.5px;line-height:1.5;color:#3B1A6E;background:#fff;border:1.5px solid #D6C6F5;border-radius:12px;padding:12px 14px;margin-top:12px;text-align:left}
-.how[hidden]{display:none}
-.how a{color:#4C1D95;font-weight:600}
-a:focus-visible,button:focus-visible{outline:3px solid #5B21B6;outline-offset:2px}
+a:focus-visible{outline:3px solid #5B21B6;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -50,44 +37,10 @@ a:focus-visible,button:focus-visible{outline:3px solid #5B21B6;outline-offset:2p
 
   <a class="save" href="apollo-martin.vcf">Save contact</a>
 
-  <div class="grid">
-    <a href="tel:+15122227001">Call<small>+1(512)222-7001</small></a>
-    <a href="sms:+15122227001">Text<small>+1(512)222-7001</small></a>
-    <a class="wide" href="mailto:apollo@martinnest.com">Email<small>apollo@martinnest.com</small></a>
-  </div>
-  <a class="site" href="https://martinnest.com">Visit my website<small>martinnest.com</small></a>
-  <a class="site" href="https://martinnest.com/roadmap/?view=1IleGR_BpQ8GTMhYepKIG8hkkyPS64d3U">Track my progress<small>See my roadmap</small></a>
-  <p class="ask">Want a roadmap of your own? <a href="mailto:apollo@martinnest.com?subject=Roadmap%20access%20request&amp;body=Hi%20Apollo%2C%0A%0AI%27d%20like%20access%20to%20the%20roadmap%20app.%0A%0AMy%20Google%20email%3A%20%0AMy%20name%3A%20">Request access</a></p>
-
-  <h2>Save me somewhere else</h2>
-  <div class="chips">
-    <button type="button" data-how="google">Google Contacts</button>
-    <button type="button" data-how="outlook">Outlook</button>
-    <button type="button" data-how="apple">Apple Contacts</button>
-    <button type="button" id="share">Share this card</button>
-  </div>
-  <p class="how" id="how" hidden aria-live="polite"></p>
+  <a class="site" href="tel:+15122227001">Phone<small>(512) 222-7001</small></a>
+  <a class="site" href="mailto:apollo@martinnest.com">Email<small>apollo@martinnest.com</small></a>
+  <a class="site" href="https://martinnest.com">Visit my Website<small>martinnest.com</small></a>
+  <a class="site" href="https://martinnest.com/roadmap/?view=1IleGR_BpQ8GTMhYepKIG8hkkyPS64d3U">Track My Progress<small>See my roadmap</small></a>
 </main>
-<script>
-(function () {
-  var file = '<a href="apollo-martin.vcf" download="Apollo Martin.vcf">Download my contact file</a>';
-  var steps = {
-    google: "On a phone, the Save contact button above does this. On a computer: " + file + ', then open <a href="https://contacts.google.com" target="_blank" rel="noopener">contacts.google.com</a>, choose Import, and pick the file.',
-    outlook: file + ", then open it. Outlook shows my details with a Save button. In Outlook on the web: People, then Manage contacts, then Import contacts.",
-    apple: "On an iPhone, the Save contact button above does this. On a Mac: " + file + ", then open it and choose Add."
-  };
-  var how = document.getElementById("how");
-  function show(html) { how.innerHTML = html; how.hidden = false; }
-  document.querySelectorAll("[data-how]").forEach(function (b) {
-    b.addEventListener("click", function () { show(steps[b.dataset.how]); });
-  });
-  document.getElementById("share").addEventListener("click", function () {
-    var link = "https://martinnest.com/card";
-    if (navigator.share) { navigator.share({ title: "Apollo Martin", text: "Apollo Martin, Founder", url: link }).catch(function () {}); return; }
-    if (navigator.clipboard) { navigator.clipboard.writeText(link).then(function () { show("The link to this card is copied. Paste it anywhere."); }, function () { show("This card's link: " + link); }); return; }
-    show("This card's link: " + link);
-  });
-})();
-</script>
 </body>
 </html>
