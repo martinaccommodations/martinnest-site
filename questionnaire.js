@@ -1,6 +1,7 @@
 // Martin Accommodations website: what the questionnaire page does.
 //
-// 1. Shows a button for each questionnaire in questions.js, plus "Both"
+// 1. Shows a button for each questionnaire in questions.js, plus "Both",
+//    and a separate button for guests (people who are not property owners)
 // 2. Builds the questions on the page for the one that is picked
 // 3. Sends the answers to the Google Sheet
 //
@@ -21,6 +22,18 @@ const note = document.getElementById('q-note');
 const sendButton = document.getElementById('q-send');
 
 let current = null;   // the questionnaire that is picked
+
+// The questionnaire for people who are not property owners. It has its own
+// button under the owners' buttons, and its own heading and opening line.
+const GUEST_ID = 'guest';
+const GUEST_WORDS = {
+  invite: 'Not a property owner? We want to hear from you too.',
+  title: 'Tell us about your hotel stays.',
+  intro: "We're working on solutions for the places people stay, and a guest's experience matters as much as an owner's. We aren't selling anything. Your answers go only to Martin Accommodations and are never sold or shared."
+};
+const OWNER_FORMS = QUESTIONNAIRES.filter(function (q) { return q.id !== GUEST_ID; });
+const formTitle = document.getElementById('q-title-form');
+const OWNER_TITLE = formTitle.textContent;
 
 document.getElementById('q-intro-pick').textContent = INTRO;
 document.getElementById('q-intro-form').textContent = INTRO;
@@ -51,9 +64,9 @@ function entriesFor(questionnaire) {
 }
 
 function makeBoth() {
-  if (QUESTIONNAIRES.length !== 2) return null;
-  const first = QUESTIONNAIRES[0];
-  const second = QUESTIONNAIRES[1];
+  if (OWNER_FORMS.length !== 2) return null;
+  const first = OWNER_FORMS[0];
+  const second = OWNER_FORMS[1];
 
   // How many questions at the end are the same in both
   let shared = 0;
@@ -86,10 +99,13 @@ function makeBoth() {
 }
 
 const BOTH = makeBoth();
-const CHOICES = QUESTIONNAIRES.map(function (questionnaire) {
+function choiceFor(questionnaire) {
   return { id: questionnaire.id, name: questionnaire.name, entries: entriesFor(questionnaire) };
-});
+}
+const CHOICES = OWNER_FORMS.map(choiceFor);
 if (BOTH) CHOICES.push(BOTH);
+const GUEST_FORM = QUESTIONNAIRES.find(function (q) { return q.id === GUEST_ID; });
+if (GUEST_FORM) CHOICES.push(choiceFor(GUEST_FORM));
 
 
 // ---------- 1. The buttons that choose a questionnaire ----------
@@ -99,7 +115,12 @@ CHOICES.forEach(function (questionnaire) {
   link.className = 'q-choice';
   link.href = '#' + questionnaire.id;
   link.textContent = questionnaire.name;
-  document.getElementById('q-choices').appendChild(link);
+  const guest = questionnaire.id === GUEST_ID;
+  document.getElementById(guest ? 'q-guest-choices' : 'q-choices').appendChild(link);
+  if (guest) {
+    document.getElementById('q-guest-invite').textContent = GUEST_WORDS.invite;
+    document.getElementById('q-guest').hidden = false;
+  }
 });
 
 document.getElementById('q-change').addEventListener('click', function (event) {
@@ -134,6 +155,9 @@ window.addEventListener('hashchange', showFromAddress);
 function buildForm(questionnaire) {
   current = questionnaire;
   document.getElementById('q-name').textContent = questionnaire.name;
+  const guest = questionnaire.id === GUEST_ID;
+  formTitle.textContent = guest ? GUEST_WORDS.title : OWNER_TITLE;
+  document.getElementById('q-intro-form').textContent = guest ? GUEST_WORDS.intro : INTRO;
   questionsBox.textContent = '';
   note.textContent = '';
 

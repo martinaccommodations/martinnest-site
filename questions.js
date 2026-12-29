@@ -5,6 +5,8 @@
 //
 // How it is laid out:
 //   - Each questionnaire has an id, a name, and a list of questions.
+//   - The one with the id "guest" is for people who stay at a property rather than
+//     run one. It gets its own button, apart from the owners' buttons.
 //   - Each question sits on its own line between { and }, and ends with a comma.
 //   - "ask" is the question people read.
 //   - "type" is the kind of answer:
@@ -75,6 +77,28 @@ const QUESTIONNAIRES = [
       { ask: "Roughly what do you pay for software each month?", type: "one", options: ["Under $100", "$100 to $499", "$500 to $999", "$1,000 or more", "Not sure"] },
       { ask: "If tenants could open doors and send repair requests from a phone, would you want that?", type: "one", options: ["Yes", "Maybe", "No"] },
       { ask: "Anything you'd add about phone entry and repair requests?", type: "short" },
+      { ask: "May we contact you for a short conversation?", type: "one", options: ["Yes", "No"] },
+      { ask: "Your name (only if yes)", type: "short" },
+      { ask: "Your email (only if yes)", type: "email" },
+      { ask: "Your phone (only if yes)", type: "phone" },
+    ],
+  },
+
+  // ===== Questionnaire 3: Guests =====
+  {
+    id: "guest",
+    name: "Guests",
+    questions: [
+      { ask: "How often do you stay at hotels or motels?", type: "one", required: true, options: ["A few times a month", "A few times a year", "About once a year", "Rarely"] },
+      { ask: "What do you usually stay for?", type: "many", options: ["Work", "Vacation", "Family or events", "Longer stays of a month or more", "Other"] },
+      { ask: "Think of the best stay you remember. What made it stand out?", type: "long" },
+      { ask: "Now the worst one. What went wrong?", type: "long" },
+      { ask: "What happened next? Did you or the property do anything about it?", type: "long" },
+      { ask: "What do you expect every hotel to get right, whatever the price?", type: "long" },
+      { ask: "What is the first thing you notice when you walk into your room?", type: "short" },
+      { ask: "What has made you return to a place, or decide never to go back?", type: "long" },
+      { ask: "During a stay, what have you had to leave the property for, or go without?", type: "many", options: ["Snacks or drinks", "A meal", "Toiletries or everyday items", "Laundry", "A ride", "Other", "Nothing"] },
+      { ask: "Is there anything about your stays we should have asked?", type: "long" },
       { ask: "May we contact you for a short conversation?", type: "one", options: ["Yes", "No"] },
       { ask: "Your name (only if yes)", type: "short" },
       { ask: "Your email (only if yes)", type: "email" },

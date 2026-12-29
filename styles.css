@@ -153,6 +153,9 @@ button:focus-visible {
 
 .lead { font-size: clamp(20px, 1.9vw, 25px); font-weight: 300; }
 .fine { font-size: 16px; color: var(--soft); margin-top: -12px; }
+/* The quiet line under the button for people who are not property owners */
+.guest-line { margin-top: 6px; }
+.guest-line a { color: var(--purple); text-underline-offset: 3px; }
 
 /* ---------- The first page: three short reassurances ---------- */
 
@@ -234,6 +237,12 @@ button:focus-visible {
 }
 
 .q-choice:hover { border-color: var(--purple); color: var(--purple); }
+
+/* The guests' button, set apart under the owners' buttons */
+.q-guest { display: flex; flex-direction: column; gap: 16px; margin-top: 26px; padding-top: 26px; border-top: 1px solid rgba(46, 37, 32, 0.15); }
+.q-guest[hidden] { display: none; }
+.q-guest .q-label { margin-top: 0; }
+.q-guest .q-choice { flex: 0 1 300px; }
 
 /* The questions */
 #q-form { display: flex; flex-direction: column; gap: 22px; margin-top: 10px; }

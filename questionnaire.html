@@ -50,12 +50,18 @@
       <p class="q-intro" id="q-intro-pick"></p>
       <p class="q-label">Which do you run?</p>
       <div class="q-choices" id="q-choices"></div>
+
+      <!-- For people who are not property owners. questionnaire.js fills this in. -->
+      <div class="q-guest" id="q-guest" hidden>
+        <p class="q-label" id="q-guest-invite"></p>
+        <div class="q-choices" id="q-guest-choices"></div>
+      </div>
     </section>
 
     <!-- STEP 2: the questions. questionnaire.js builds them from questions.js. -->
     <section id="q-form-area" hidden>
       <p class="q-kicker"><span id="q-name"></span> <a href="#" id="q-change">Change</a></p>
-      <h1 class="q-title">Tell us about your property.</h1>
+      <h1 class="q-title" id="q-title-form">Tell us about your property.</h1>
       <p class="q-intro" id="q-intro-form"></p>
 
       <form id="q-form">
