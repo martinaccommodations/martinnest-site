@@ -941,35 +941,46 @@
         (m[4] ? " \u00b7 " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
     } catch (e) { return m[0]; }
   }
-  // What the report holds for a roadmap, in the roadmap's own order: id -> { words, what the heading says }.
-  // Progress as it happens: a line completed or missed, a circle ticked, a sub-objective completed. And the
-  // notes under the lines. A note every week of a repeat shows is one note, so it is written once.
+  // What the report holds for a roadmap, week by week in the roadmap's own order. Under each week, the
+  // lines that have something to say: a line's words (with the day it was completed underneath, the only
+  // date the report writes), then its notes and what happened on the way (a circle ticked, a
+  // sub-objective completed, a week missed). A note every week of a repeat shows is written once.
   function entriesOf(f, rm) {
-    var out = {}, order = [], line = "", parts = splitRows(f.rows);
-    function put(id, text, head, at) {
-      if (out[id]) return;
-      out[id] = { text: text, head: head || "", at: at || "" };
+    var weeks = [], wk = null, task = null, tasks = {}, by = {}, order = [], parts = splitRows(f.rows);
+    function put(id, text) {
+      if (!task || by[id]) return;
+      by[id] = { text: text || " ", tid: task.id };
       order.push(id);
+      task.n++;
     }
-    (parts.by[rm] || []).forEach(function (r) {
+    (parts.by[rm] || []).forEach(function (r, i) {
       var kind = cell(r[3]).toLowerCase(), words = cell(r[1]), id = cell(r[4]), done = /^true$/i.test(cell(r[0]));
-      if (kind === "item") {
-        line = words;
-        if (!id) return;
-        var at = cell(r[9]), circles = /^(\d+)\/(\d+)$/.exec(cell(r[11]));
+      if (kind === "week") {
+        wk = { key: "w" + (cell(r[2]) || i), title: words || "Week", tasks: [] };
+        weeks.push(wk);
+        task = null;
+      } else if (kind === "item") {
+        task = null;
+        if (!id || !wk) return;
+        var at = cell(r[9]), circles = /^(\d+)\/(\d+)$/.exec(cell(r[11])), goal = cell(r[8]).toLowerCase() === "objective";
+        task = { id: id, week: wk.key, title: words || " ", n: 0, done: done,
+          text: (words || " ") + (done ? "\n" + (goal ? "Objective completed" : "Completed") + (sayAt(at) ? " " + sayAt(at) : "") : "") };
+        tasks[id] = task;
+        wk.tasks.push(task);
         if (circles) {                           // circles ticked on the way to the whole line
           var got = Math.min(+circles[1], +circles[2] - 1);
-          for (var n = 1; n <= got; n++) put("c." + id + "." + n, words, n + " of " + circles[2]);
+          for (var n = 1; n <= got; n++) put("c." + id + "." + n, n + " of " + circles[2]);
         }
-        if (done) put("d." + id + (at ? "." + at : ""), words, cell(r[8]).toLowerCase() === "objective" ? "Objective completed" : "Completed", at);
-        else if (cell(r[10]).toLowerCase() === "missed") put("m." + id, words, "Missed");
+        if (!done && cell(r[10]).toLowerCase() === "missed") put("m." + id, "Missed");
       } else if (kind === "sub") {
-        if (id && done) put("s." + id, words, "Sub-objective completed" + (line ? " \u00b7 " + line : ""));
+        if (id && done) put("s." + id, "Sub-objective completed: " + words);
       } else if (kind === "note" && id) {
-        put(cell(r[8]) || id, words, line);
+        put(cell(r[8]) || id, words);
       }
     });
-    return { by: out, order: order };
+    weeks.forEach(function (w) { w.tasks = w.tasks.filter(function (t) { return t.n || t.done; }); });
+    Object.keys(tasks).forEach(function (id) { if (!tasks[id].n && !tasks[id].done) delete tasks[id]; });
+    return { weeks: weeks.filter(function (w) { return w.tasks.length; }), tasks: tasks, by: by, order: order };
   }
   // Where the Doc ends, the marked places in it and, when asked, the words now at each of them.
   async function docRead(id, words) {
@@ -1007,93 +1018,185 @@
     return call("POST", DOCS + "/" + id + ":batchUpdate",
       d.rev ? { requests: reqs, writeControl: { requiredRevisionId: d.rev } } : { requests: reqs });
   }
-  // One entry, put after everything already in the Doc: a dated heading line, then the words.
-  function entry(reqs, at, id, head, words) {
-    words = words || " ";
-    var text = head + "\n" + words + "\n\n";
-    reqs.push({ insertText: { location: { index: at }, text: text } });
-    reqs.push({ updateTextStyle: { range: { startIndex: at, endIndex: at + text.length }, textStyle: { bold: false, strikethrough: false }, fields: "bold,strikethrough" } });
-    reqs.push({ updateTextStyle: { range: { startIndex: at, endIndex: at + head.length }, textStyle: { bold: true }, fields: "bold" } });
-    if (id) {                                   // a note of the roadmap: marked, so it can be reworded or crossed out later
-      reqs.push({ createNamedRange: { name: "h." + id, range: { startIndex: at, endIndex: at + head.length } } });
-      reqs.push({ createNamedRange: { name: "n." + id, range: { startIndex: at + head.length + 1, endIndex: at + head.length + 1 + words.length } } });
-    }
-    return at + text.length;
+  // A report written the earlier way (one dated entry after another) has those entries taken out, so it
+  // can be written again week by week. Anything the owner typed in the Doc stays.
+  function oldJournal(d) {
+    var names = Object.keys(d.ranges), spans = [], reqs = [];
+    if (!names.some(function (n) { return n.indexOf("h.") === 0 && d.ranges[n].length; })) return null;
+    names.forEach(function (name) {
+      if (name.indexOf("h.") !== 0 || !d.ranges[name].length) return;
+      var h = d.ranges[name][0], n = (d.ranges["n." + name.slice(2)] || [])[0], end = n && n.endIndex > h.endIndex ? n.endIndex : h.endIndex;
+      var tail = d.textAt({ startIndex: end, endIndex: end + 2 }), k = 0;
+      while (k < 2 && tail.charAt(k) === "\n") k++;
+      end = Math.min(end + k, d.at);
+      if (end > h.startIndex) spans.push({ startIndex: h.startIndex, endIndex: end });
+    });
+    names.forEach(function (name) { if (/^[hnx]\./.test(name) && d.ranges[name].length) reqs.push({ deleteNamedRange: { name: name } }); });
+    spans.sort(function (a, b) { return b.startIndex - a.startIndex; });
+    var last = Infinity;
+    spans.forEach(function (s) {
+      if (s.endIndex > last) s.endIndex = last;
+      if (s.endIndex > s.startIndex) reqs.push({ deleteContentRange: { range: s } });
+      last = s.startIndex;
+    });
+    return reqs;
   }
-  // What has to be done to the Doc so it holds the notes as they are now.
+  function firstOf(d, name) { return (d.ranges[name] || [])[0] || null; }
+  // What has to be done to the Doc so it holds the roadmap as it is now.
   function journalWork(d, known, now, standing) {
-    var reqs = [], at = d.at, next = {}, edits = [];
+    var reqs = [], next = { v: 2, n: {}, t: {} }, edits = [], adds = {};
     function strike(id, on) {
-      ["h." + id, "n." + id].forEach(function (name) {
-        (d.ranges[name] || []).forEach(function (r) {
-          reqs.push({ updateTextStyle: { range: r, textStyle: { strikethrough: on }, fields: "strikethrough" } });
-        });
+      (d.ranges["n." + id] || []).forEach(function (r) {
+        reqs.push({ updateTextStyle: { range: r, textStyle: { strikethrough: on }, fields: "strikethrough" } });
       });
     }
-    now.order.forEach(function (id) {             // new notes: after everything already there
-      var n = now.by[id];
-      next[id] = { t: n.text, x: false };
-      if (!known[id]) at = entry(reqs, at, id, (sayAt(n.at) || sayNow()) + (n.head ? " \u00b7 " + n.head : ""), n.text);
+    // Where things stand in the Doc: the weeks by their headings, and what lies under each.
+    var marks = [];
+    Object.keys(d.ranges).forEach(function (name) {
+      var r = d.ranges[name][0], k = name.charAt(0);
+      if (r && name.charAt(1) === "." && (k === "w" || k === "t" || k === "n")) marks.push({ k: k, id: name.slice(2), s: r.startIndex, e: r.endIndex });
     });
-    Object.keys(known).forEach(function (id) {    // deleted notes: crossed out, and kept
+    marks.sort(function (a, b) { return a.s - b.s; });
+    var weekEnd = {}, taskEnd = {}, weekAt = {}, cw = "", ct = "";
+    marks.forEach(function (m) {
+      if (m.k === "w") { cw = m.id; ct = ""; weekAt[cw] = m.s; }
+      else if (m.k === "t") ct = m.id;
+      if (cw) weekEnd[cw] = Math.max(weekEnd[cw] || 0, m.e);
+      if (ct && m.k !== "w") taskEnd[ct] = Math.max(taskEnd[ct] || 0, m.e);
+    });
+    function add(at, rank, piece) { (adds[at] = adds[at] || []).push({ rank: rank, piece: piece }); }
+    var fresh = {};
+    now.order.forEach(function (id) {             // what is not in the Doc yet
+      next.n[id] = { t: now.by[id].text, x: false };
+      if (!known.n[id]) (fresh[now.by[id].tid] = fresh[now.by[id].tid] || []).push(id);
+    });
+    now.weeks.forEach(function (w, wi) {
+      var inDoc = weekAt[w.key] != null, heading = false, at = 0;
+      if (inDoc) at = weekEnd[w.key] + 1;
+      else {                                      // a week new to the Doc: before the first later week already there
+        at = d.at;
+        for (var j = wi + 1; j < now.weeks.length; j++) {
+          if (weekAt[now.weeks[j].key] != null) { at = Math.max(1, weekAt[now.weeks[j].key] - 1); break; }
+        }
+      }
+      w.tasks.forEach(function (t, ti) {
+        var has = taskEnd[t.id] != null, list = fresh[t.id] || [];
+        if (has) {                                // its new notes go at the end of what it already has
+          next.t[t.id] = t.text;
+          if (list.length) add(taskEnd[t.id] + 1, [wi, ti, 0], { lines: list.map(function (id) { return { id: id, text: now.by[id].text }; }) });
+          return;
+        }
+        if (known.t[t.id] != null && !list.length) { next.t[t.id] = known.t[t.id]; return; }   // taken out of the Doc by hand: left out
+        next.t[t.id] = t.text;
+        add(at, [wi, ti, 1], { week: !inDoc && !heading ? w : null, task: t, lines: list.map(function (id) { return { id: id, text: now.by[id].text }; }) });
+        heading = true;
+      });
+    });
+    Object.keys(known.t).forEach(function (id) { if (next.t[id] == null) next.t[id] = known.t[id]; });
+    Object.keys(known.n).forEach(function (id) {  // deleted notes: crossed out, and kept
       if (now.by[id]) return;
-      next[id] = { t: known[id].t, x: true };
-      if (known[id].x) return;
+      next.n[id] = { t: known.n[id].t, x: true };
+      if (known.n[id].x) return;
       strike(id, true);
-      var mark = (d.ranges["n." + id] || [])[0];
+      var mark = firstOf(d, "n." + id);
       if (mark) reqs.push({ createNamedRange: { name: "x." + id, range: mark } });
     });
     now.order.forEach(function (id) {             // a note that came back (Undo): no longer crossed out
-      if (!known[id] || !known[id].x) return;
+      if (!known.n[id] || !known.n[id].x) return;
       strike(id, false);
       if ((d.ranges["x." + id] || []).length) reqs.push({ deleteNamedRange: { name: "x." + id } });
     });
     now.order.forEach(function (id) {             // reworded notes: corrected where they stand
-      var r = (d.ranges["n." + id] || [])[0];
-      if (known[id] && r && known[id].t !== now.by[id].text) edits.push({ name: "n." + id, r: r, text: now.by[id].text || " " });
+      var r = firstOf(d, "n." + id);
+      if (known.n[id] && r && known.n[id].t !== now.by[id].text) edits.push({ name: "n." + id, r: r, text: now.by[id].text || " " });
     });
-    var top = (d.ranges.standing || [])[0];       // where it stands just now: the one line that is written over
-    if (standing && top) edits.push({ name: "standing", r: top, text: "As of " + sayNow() + ": " + standing });
-    edits.sort(function (a, b) { return b.r.startIndex - a.r.startIndex; });   // from the end back, so no place moves before its turn
-    edits.forEach(function (e) {
-      var to = e.r.startIndex + e.text.length;
-      reqs.push({ deleteNamedRange: { name: e.name } });       // one mark for each place, however often it is written over
-      reqs.push({ deleteContentRange: { range: e.r } });
-      reqs.push({ insertText: { location: { index: e.r.startIndex }, text: e.text } });
-      reqs.push({ updateTextStyle: { range: { startIndex: e.r.startIndex, endIndex: to }, textStyle: { bold: false, strikethrough: false }, fields: "bold,strikethrough" } });
-      reqs.push({ createNamedRange: { name: e.name, range: { startIndex: e.r.startIndex, endIndex: to } } });
+    Object.keys(now.tasks).forEach(function (id) { // a line reworded, completed or un-ticked: its heading says so
+      var r = firstOf(d, "t." + id), t = now.tasks[id];
+      if (r && known.t[id] != null && known.t[id] !== t.text) edits.push({ name: "t." + id, r: r, text: t.text, bold: t.title.length });
+    });
+    var top = firstOf(d, "standing");            // where it stands just now: the one line that is written over
+    if (standing && top) edits.push({ name: "standing", r: top, text: "Where it stands: " + standing });
+
+    // Everything that moves words, from the end of the Doc back, so no place moves before its turn.
+    var moves = edits.map(function (e) { return { at: e.r.startIndex, edit: e }; });
+    Object.keys(adds).forEach(function (at) { moves.push({ at: +at, add: adds[at] }); });
+    moves.sort(function (a, b) { return b.at - a.at || (a.edit ? -1 : 1); });
+    moves.forEach(function (m) {
+      if (m.edit) {
+        var e = m.edit, to = e.r.startIndex + e.text.length;
+        reqs.push({ deleteNamedRange: { name: e.name } });       // one mark for each place, however often it is written over
+        reqs.push({ deleteContentRange: { range: e.r } });
+        reqs.push({ insertText: { location: { index: e.r.startIndex }, text: e.text } });
+        reqs.push({ updateTextStyle: { range: { startIndex: e.r.startIndex, endIndex: to }, textStyle: { bold: false, strikethrough: false }, fields: "bold,strikethrough" } });
+        if (e.bold) reqs.push({ updateTextStyle: { range: { startIndex: e.r.startIndex, endIndex: e.r.startIndex + e.bold }, textStyle: { bold: true }, fields: "bold" } });
+        reqs.push({ createNamedRange: { name: e.name, range: { startIndex: e.r.startIndex, endIndex: to } } });
+        return;
+      }
+      m.add.sort(function (a, b) { return a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]; });
+      var text = "", after = [];
+      function line(words, name, how) {
+        var a = text.length;
+        text += words + "\n";
+        after.push({ a: a, b: a + words.length, name: name, how: how });
+      }
+      m.add.forEach(function (x) {
+        var p = x.piece;
+        if (p.task) text += "\n";                 // an empty line before a line's block
+        if (p.week) line(p.week.title, "w." + p.week.key, "week");
+        if (p.task) line(p.task.text, "t." + p.task.id, p.task.title.length);
+        p.lines.forEach(function (l) { line(l.text, "n." + l.id, ""); });
+      });
+      var base = m.at;
+      reqs.push({ insertText: { location: { index: base }, text: text } });
+      reqs.push({ updateParagraphStyle: { range: { startIndex: base, endIndex: base + text.length }, paragraphStyle: { namedStyleType: "NORMAL_TEXT" }, fields: "namedStyleType" } });
+      reqs.push({ updateTextStyle: { range: { startIndex: base, endIndex: base + text.length }, textStyle: { bold: false, strikethrough: false }, fields: "bold,strikethrough" } });
+      after.forEach(function (l) {
+        var r = { startIndex: base + l.a, endIndex: base + l.b };
+        if (l.how === "week") reqs.push({ updateParagraphStyle: { range: r, paragraphStyle: { namedStyleType: "HEADING_2" }, fields: "namedStyleType" } });
+        else if (l.how) reqs.push({ updateTextStyle: { range: { startIndex: r.startIndex, endIndex: r.startIndex + l.how }, textStyle: { bold: true }, fields: "bold" } });
+        if (r.endIndex > r.startIndex) reqs.push({ createNamedRange: { name: l.name, range: r } });
+      });
     });
     return { reqs: reqs, next: next };
   }
   var journaling = {};
-  // Keeps the Doc in step with the roadmap: what is new is written at the end, what was reworded is
-  // corrected in place, and what was deleted or un-ticked is crossed out and stays in the record.
+  // Keeps the Doc in step with the roadmap: what is new is written under its week and its line, what was
+  // reworded is corrected in place, and a note that was deleted is crossed out and stays in the record.
   function journal(f) {
     if (!f || !f.owned) return;
     f.rms.forEach(function (rm) {
       var doc = reportDoc(rm);
       if (!doc) return;
       if (journaling[doc]) { journaling[doc] = 2; return; }      // one at a time: it runs again when this one is done
-      var now = entriesOf(f, rm), key = "journal." + doc, known = kept(key, null);
-      var standing = G.standing[rm] || "", newStanding = !!standing && standing !== kept("standing." + doc, "");
-      var settled = known && !Object.keys(now.by).some(function (id) { return !known[id] || known[id].x || known[id].t !== now.by[id].text; }) &&
-        !Object.keys(known).some(function (id) { return !known[id].x && !now.by[id]; });
+      var now = entriesOf(f, rm), key = "journal2." + doc, known = kept(key, null);
+      if (known && known.v !== 2) known = null;
+      var standing = G.standing[rm] || "", newStanding = !!standing && standing !== kept("standing2." + doc, "");
+      var settled = known && !Object.keys(now.by).some(function (id) { return !known.n[id] || known.n[id].x || known.n[id].t !== now.by[id].text; }) &&
+        !Object.keys(known.n).some(function (id) { return !known.n[id].x && !now.by[id]; }) &&
+        !Object.keys(now.tasks).some(function (id) { return known.t[id] !== now.tasks[id].text; });
       if (settled && !newStanding) return;        // nothing new, reworded or deleted
       journaling[doc] = 1;
       (async function () {
         try {
-          var d = await docRead(doc, !known);
+          var d = await docRead(doc, true), old = oldJournal(d);
+          if (old) {                              // written the earlier way: cleared once, then written by week
+            await docWrite(doc, d, old);
+            d = await docRead(doc, true);
+            known = { v: 2, n: {}, t: {} };
+            newStanding = !!standing;
+          }
           if (!known) {                           // another device: the Doc itself says what it holds
-            known = {};
+            known = { v: 2, n: {}, t: {} };
             Object.keys(d.ranges).forEach(function (name) {
-              if (name.indexOf("n.") !== 0 || !d.ranges[name].length) return;
-              known[name.slice(2)] = { t: d.textAt(d.ranges[name][0]), x: !!(d.ranges["x." + name.slice(2)] || []).length };
+              if (!d.ranges[name].length) return;
+              if (name.indexOf("n.") === 0) known.n[name.slice(2)] = { t: d.textAt(d.ranges[name][0]), x: !!(d.ranges["x." + name.slice(2)] || []).length };
+              if (name.indexOf("t.") === 0) known.t[name.slice(2)] = d.textAt(d.ranges[name][0]);
             });
           }
           var work = journalWork(d, known, now, newStanding ? standing : "");
           await docWrite(doc, d, work.reqs);
           keep(key, work.next);
-          if (newStanding) keep("standing." + doc, standing);
+          if (newStanding) keep("standing2." + doc, standing);
         } catch (e) { if (e && e.status === 400) drop(key); }   // the Doc changed under it: read afresh next time
         var again = journaling[doc] === 2;
         delete journaling[doc];
@@ -1112,12 +1215,12 @@
       try { meta = await call("POST", DRIVE + "/files?fields=id", Object.assign({ parents: [f.parents[0]] }, body)); } catch (e) { meta = null; }
     }
     if (!meta) meta = await call("POST", DRIVE + "/files?fields=id", Object.assign({ parents: [await appFolder()] }, body));
-    var top = "Progress report\n" + name + "\n", now = G.standing[rm] ? "As of " + sayNow() + ": " + G.standing[rm] : "Your progress is written here as you go.";
+    var top = "Progress report\n" + name + "\n", now = G.standing[rm] ? "Where it stands: " + G.standing[rm] : "Your progress is written here as you go.";
     await call("POST", DOCS + "/" + meta.id + ":batchUpdate", { requests: [
       { insertText: { location: { index: 1 }, text: top + now + "\n\n" } },
       { updateParagraphStyle: { range: { startIndex: 1, endIndex: 2 }, paragraphStyle: { namedStyleType: "TITLE" }, fields: "namedStyleType" } },
       { createNamedRange: { name: "standing", range: { startIndex: 1 + top.length, endIndex: 1 + top.length + now.length } } }] });
-    if (G.standing[rm]) keep("standing." + meta.id, G.standing[rm]);
+    if (G.standing[rm]) keep("standing2." + meta.id, G.standing[rm]);
     var props = {};
     props[reportKey(rm)] = meta.id;
     fileOf(await call("PATCH", DRIVE + "/files/" + f.id + "?fields=" + enc(FILE_FIELDS),
