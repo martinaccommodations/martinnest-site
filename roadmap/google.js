@@ -1314,7 +1314,7 @@
     who.appendChild(out);
     bar.appendChild(who);
     var pair = el("div", "pair");
-    [["mine", "Mine"], ["shared", "Shared with me"]].forEach(function (x) {
+    [["mine", "My roadmaps"], ["shared", "Following"]].forEach(function (x) {
       var b = el("button", "", x[1]);
       b.type = "button";
       b.setAttribute("aria-pressed", G.mode === x[0] ? "true" : "false");
