@@ -1,7 +1,7 @@
 // Keeps the card working with no signal once it has been opened.
 // The page itself is always fetched fresh when there is a signal, so changes show at once.
-var CACHE = "card-v2";
-var FILES = ["./", "photo.jpg", "apollo-martin.vcf", "bg-triangles.svg?v=66a43ba3", "icon-192.png", "manifest.webmanifest"];
+var CACHE = "card-v3";
+var FILES = ["./", "photo.jpg", "apollo-martin.vcf", "bg-triangles.svg?v=1d9215ba", "icon-192.png", "manifest.webmanifest"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener("fetch", function (e) {

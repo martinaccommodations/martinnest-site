@@ -6,8 +6,8 @@
  "scope": "/card/",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#E0D4F3",
- "theme_color": "#E0D4F3",
+ "background_color": "#6A41B4",
+ "theme_color": "#6A41B4",
  "icons": [
   {
    "src": "icon-192.png",
